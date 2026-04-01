@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>쿠키런 오븐 스매시 동향 조사</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;900&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --line: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --navy: #0f172a;
+      --red: #ff3b57;
+      --red-2: #ff7d93;
+      --green: #16a34a;
+      --shadow: 0 20px 50px rgba(0,0,0,.07);
+      --radius-3xl: 48px;
+      --radius-2xl: 32px;
+      --radius-xl: 24px;
+      --radius-lg: 18px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; width: 100%; overflow-x: hidden; }
+    body {
+      margin: 0;
+      font-family: 'Noto Sans KR', sans-serif;
+      width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    img { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+    .title-font { font-family: 'Black Han Sans', sans-serif; letter-spacing: -.07em; }
+    .num-font { font-family: 'Montserrat', 'Noto Sans KR', sans-serif; }
+    .hidden { display:none !important; }
+
+    #main-container { position:relative; width:100%; max-width:100vw; overflow-x:hidden; opacity:0; visibility:hidden; transition:opacity 1.05s ease; }
+    #main-container.show { opacity:1; visibility:visible; }
+    #main-container.show #hero { animation:heroReveal 1.15s cubic-bezier(.22,1,.36,1) both; }
+    
+    #screen-fx {
+      position:fixed; inset:0; z-index:260; pointer-events:none; opacity:0;
+      background:radial-gradient(circle at 50% 42%, rgba(255,255,255,.78) 0%, rgba(255,255,255,.28) 24%, rgba(255,255,255,0) 62%);
+    }
+    #screen-fx.play { animation:screenFx 1.15s ease forwards; }
+
+    /* 커스텀 로딩 오버레이 스타일 */
+    #loading-overlay {
+      position: fixed; inset: 0; z-index: 99999; 
+      background: rgba(255, 255, 255, 0.85); /* 반투명한 흰색 배경 */
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      backdrop-filter: blur(10px);
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #loading-overlay.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+    
+    .loading-logo {
+      width: clamp(80px, 15vw, 140px);
+      animation: spinPulse 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      filter: drop-shadow(0 10px 20px rgba(255, 59, 87, 0.3));
+    }
+    .loading-text {
+      margin-top: 24px; font-size: 16px; font-weight: 800; color: #0f172a;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      animation: blink 1.5s ease-in-out infinite;
+    }
+
+    /* 커스텀 에러 모달 스타일 */
+    #error-modal {
+      position: fixed; inset: 0; z-index: 9999; background: rgba(15,23,42,0.6);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; visibility: hidden; transition: opacity 0.3s ease; backdrop-filter: blur(8px);
+    }
+    #error-modal.show { opacity: 1; visibility: visible; }
+    .error-box {
+      background: white; padding: 32px; border-radius: 24px; max-width: 520px; width: 90%;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.15); text-align: center;
+    }
+    .error-box h3 { margin: 0 0 16px; font-size: 22px; color: #be123c; font-family: 'Black Han Sans', sans-serif; letter-spacing: -0.05em; }
+    .error-box p { margin: 0 0 24px; font-size: 14px; color: #475569; line-height: 1.6; font-weight: 600; text-align: left; background: #f8fafc; padding: 16px; border-radius: 12px; border: 1px solid #e2e8f0; }
+    .error-box strong { color: #0f172a; }
+    .error-btn {
+      background: #0f172a; color: white; border: none; padding: 12px 24px; border-radius: 999px;
+      font-size: 14px; font-weight: 900; cursor: pointer; transition: transform 0.2s;
+    }
+    .error-btn:hover { transform: translateY(-2px); }
+    
+    #top-nav {
+      position:fixed; top:0; left:0; width:100%; z-index:220; background:rgba(15,23,42,.92);
+      backdrop-filter: blur(12px); border-bottom:1px solid rgba(148,163,184,.16); transform:translateY(-100%);
+      transition:transform .5s cubic-bezier(.4,0,.2,1); box-shadow:0 10px 24px rgba(0,0,0,.18);
+    }
+    #top-nav.show { transform:translateY(0); }
+    .top-nav-inner { max-width:1500px; height:64px; margin:0 auto; padding:0 24px; display:flex; align-items:center; justify-content:space-between; gap:14px; width: 100%; }
+    .brand { display:flex; align-items:center; gap:12px; color:white; font-weight:900; font-size:22px; letter-spacing:.02em; cursor:pointer; flex-shrink: 0; }
+    .brand img { height:30px; }
+    .nav-links { display:flex; gap:24px; color:#cbd5e1; font-size:14px; font-weight:800; }
+    .nav-links a:hover { color:#fb7185; }
+
+    #quick-nav { position:fixed; right:22px; top:50%; transform:translateY(-50%); z-index:220; display:flex; flex-direction:column; gap:18px; opacity:0; transition:opacity .45s ease; }
+    #side-followers {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .45s ease;
+    }
+    #side-followers.show { opacity: 1; }
+    .side-follower {
+      position: fixed;
+      will-change: transform, opacity;
+      transition: transform .62s cubic-bezier(.22,1.2,.36,1), opacity .35s ease;
+      filter: drop-shadow(0 14px 22px rgba(15,23,42,.18));
+      animation: sideFloat 3.2s ease-in-out infinite;
+    }
+    .side-follower.left {
+      left: -220px;
+      top: 8vh;
+      width: clamp(1200px, 96vw, 1800px);
+      transform: translate3d(0, var(--side-shift-left, 0px), 0);
+    }
+    .side-follower.right {
+      right: -240px;
+      top: 30vh;
+      width: clamp(960px, 78vw, 1440px);
+      transform: translate3d(0, var(--side-shift-right, 0px), 0);
+      animation-delay: -.9s;
+    }
+    #quick-nav.show { opacity:1; }
+    .quick-link { position:relative; display:flex; justify-content:flex-end; align-items:center; }
+    .quick-link .label {
+      position:absolute; right:26px; padding:7px 10px; border-radius:999px; background:rgba(15,23,42,.92); color:white;
+      font-size:12px; font-weight:800; white-space:nowrap; opacity:0; pointer-events:none; transform:translateX(8px); transition:.2s ease;
+    }
+    .quick-link:hover .label { opacity:1; transform:translateX(0); }
+    .nav-dot { width:12px; height:12px; border-radius:50%; background:#cbd5e1; box-shadow:0 4px 10px rgba(0,0,0,.14); transition:all .25s ease; }
+    .nav-dot.active { background:var(--red); transform:scale(1.55); box-shadow:0 0 0 8px rgba(255,59,87,.22); }
+
+    #hero {
+      position:relative; width:100%; height:100vh; min-height:760px; overflow:hidden;
+      background-image:url('https://i.imgur.com/0jSZV9Y.png'); background-size:cover; background-position:center; background-repeat:no-repeat; scroll-margin-top:80px;
+    }
+    #hero::before {
+      content:''; position:absolute; inset:0; z-index:0; pointer-events:none;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.18) 42%, rgba(255,255,255,.28)),
+        radial-gradient(circle at 20% 20%, rgba(255,255,255,.16), transparent 28%),
+        radial-gradient(circle at 80% 22%, rgba(255,255,255,.14), transparent 18%);
+    }
+    .hero-assets { position:absolute; inset:0; z-index:25; pointer-events:none; overflow:hidden; }
+    .asset-wrap { position:absolute; inset:0; opacity:0; pointer-events:auto; }
+    .asset-shell { width:100%; height:100%; will-change:transform; animation:floatAsset 5s ease-in-out infinite; }
+    .dodge-wrapper { width:100%; height:100%; transition:transform .26s cubic-bezier(.25,.8,.25,1); will-change:transform; }
+    .asset-wrap img { width:100%; height:100%; object-fit:contain; object-position:center bottom; filter:drop-shadow(0 20px 32px rgba(0,0,0,.24)); user-select:none; pointer-events:none; }
+    .bounce-right { animation:bounceInRight 1.5s cubic-bezier(.25,.46,.45,.94) forwards; }
+    .bounce-left { animation:bounceInLeft 1.5s cubic-bezier(.25,.46,.45,.94) forwards; }
+    .delay-100 { animation-delay:.1s; } .delay-200 { animation-delay:.2s; } .delay-300 { animation-delay:.3s; } .delay-400 { animation-delay:.4s; } .delay-500 { animation-delay:.5s; } .delay-600 { animation-delay:.6s; }
+
+    .main-logo { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:min(160vw,2440px); z-index:90; pointer-events:none; filter:drop-shadow(0 30px 60px rgba(0,0,0,.56)); animation:pulseLogo 4s ease-in-out infinite; }
+    .hero-copy { position:absolute; left:42px; bottom:60px; z-index:110; max-width:740px; }
+    .hero-kicker { display:inline-flex; padding:9px 16px; border-radius:999px; background:rgba(15,23,42,.75); color:white; font-size:13px; font-weight:900; backdrop-filter:blur(10px); box-shadow:0 8px 20px rgba(0,0,0,.12); }
+    .hero-title { margin:14px 0 14px; font-size:clamp(42px,9vw,122px); line-height:.86; letter-spacing:-.07em; color:#fff; text-shadow:0 10px 24px rgba(0,0,0,.14),0 3px 8px rgba(0,0,0,.12); }
+    .hero-desc { margin:0; font-size:clamp(14px,1.35vw,18px); line-height:1.65; color:rgba(255,255,255,.98); font-weight:800; text-shadow:0 2px 8px rgba(15,23,42,.32); }
+    .hero-desc:empty { display:none; }
+    
+    .hero-pills {
+      margin-top:18px; display:flex; flex-wrap:wrap; gap:12px;
+      padding-bottom:12px;
+    }
+    .hero-pill { padding:10px 16px; border-radius:999px; background:rgba(255,255,255,.88); font-size:14px; font-weight:900; color:#0f172a; box-shadow:0 10px 24px rgba(0,0,0,.08); flex:0 0 auto; white-space:nowrap; }
+    .scroll-down { position:absolute; left:50%; bottom:20px; transform:translateX(-50%); z-index:120; cursor:pointer; color:white; font-size:12px; font-weight:900; letter-spacing:.1em; text-shadow:0 4px 12px rgba(0,0,0,.4); animation:bounceY 1.9s ease-in-out infinite; }
+
+    .stack { position:relative; z-index:28; max-width:1500px; margin:0 auto; padding:96px 24px 42px; display:flex; flex-direction:column; gap:34px; width: 100%; }
+    .page-title { position:relative; text-align:center; z-index:30; width: 100%; }
+    .page-title h1 { margin:0; font-size:clamp(32px,6vw,92px); line-height:.92; letter-spacing:-.05em; color:#0b1328; text-shadow:0 6px 14px rgba(15,23,42,.06); font-family:'Noto Sans KR', sans-serif; font-weight:900; }
+    .page-title p { display:inline-block; margin-top:14px; padding:10px 16px; border-radius:999px; background:rgba(255,255,255,.8); color:#475569; font-size:20px; font-weight:800; box-shadow:var(--shadow); backdrop-filter:blur(6px); }
+    .page-title p:empty, .section-heading p:empty, .panel-card p:empty, .footer:empty { display:none; }
+
+    .section-shell { position:relative; border-radius:var(--radius-3xl); scroll-margin-top:100px; width: 100%; max-width: 100vw; }
+    .section-bg { position:absolute; inset:0; z-index:0; border-radius:inherit; background:white; border:1px solid #f1f5f9; box-shadow:var(--shadow); }
+    .section-bg.dark { background:var(--navy); border-color:#1e293b; box-shadow:0 20px 50px rgba(15,23,42,.22); }
+    .section-deco { position:absolute; z-index:10; pointer-events:none; filter:drop-shadow(0 20px 30px rgba(0,0,0,.16)); max-width:none; }
+    .floating-deco { animation: decoFloatY 4.8s ease-in-out infinite; transform-origin:center bottom; }
+    .section-deco.dark-shadow { filter:drop-shadow(0 20px 30px rgba(0,0,0,.42)); }
+    .section-content { position:relative; z-index:20; padding:32px 34px 36px; width: 100%; overflow: hidden; border-radius: inherit; } 
+    .section-heading { margin-bottom:26px; display:flex; align-items:end; justify-content:space-between; gap:16px; width: 100%; }
+    .heading-box { border-left:8px solid var(--red); padding:6px 0 6px 18px; background:rgba(255,255,255,.68); border-radius:0 18px 18px 0; backdrop-filter:blur(8px); max-width:1040px; }
+    .heading-box.wide-heading { max-width: 1360px; width: min(100%, 1180px); padding-right: 30px; }
+    .section-shell.dark .heading-box { background:rgba(15,23,42,.48); }
+    .section-label { color:var(--red); font-size:13px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; }
+    .section-heading h2 { margin:6px 0 0; font-size:clamp(28px,5vw,62px); line-height:.92; letter-spacing:-.045em; color:#0b1328; text-shadow:none; font-family:'Noto Sans KR', sans-serif; font-weight:700; word-break: keep-all; }
+    .section-heading p { margin:10px 0 0; font-size:18px; font-weight:800; color:#64748b; line-height:1.6; }
+    .section-shell.dark .section-heading h2 { color:#fff; text-shadow:none; }
+    .section-shell.dark .section-heading p { color:#cbd5e1; }
+
+    .grid-4 { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:22px; width: 100%; }
+    .grid-3 { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:24px; align-items:start; width: 100%; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start; width: 100%; }
+    .card { position:relative; z-index:30; border-radius:var(--radius-2xl); background:rgba(255,255,255,.92); border:1px solid #e2e8f0; box-shadow:0 14px 26px rgba(15,23,42,.08); backdrop-filter:blur(10px); color:var(--text); width: 100%; }
+    .metric-card { padding:28px; min-height:180px; transition:transform .2s ease; }
+    .metric-card:hover { transform:translateY(-6px); }
+    .metric-card .mini { font-size:16px; font-weight:800; color:#64748b; }
+    .metric-card .big { margin-top:10px; font-size:clamp(32px,5vw,56px); font-weight:800; line-height:1; word-break: break-all; }
+    .metric-card .sub { margin-top:10px; font-size:13px; color:#94a3b8; font-weight:700; }
+    .chart-card, .panel-card { padding:28px; width: 100%; }
+    .chart-card h3, .panel-card h3 { margin:0 0 18px; font-size:24px; color:var(--text); font-weight:700; }
+    .panel-card h3.title-font, .summary-card h3.title-font {
+      font-family:'Noto Sans KR', sans-serif;
+      font-weight:700;
+      letter-spacing:-.03em;
+    }
+    .chart-box { height:300px; width: 100%; position: relative; }
+
+    .sent-grid { display:grid; grid-template-columns:1fr 1fr; gap:22px; margin-bottom:22px; width: 100%; }
+    .sent-card { padding:24px; border-radius:var(--radius-2xl); background:rgba(255,255,255,.92); border:1px solid #e2e8f0; box-shadow:0 14px 26px rgba(15,23,42,.08); width: 100%; }
+    .sent-row { display:grid; grid-template-columns:80px 1fr 56px; gap:12px; align-items:center; margin-bottom:12px; }
+    .sent-name { font-weight:900; }
+    
+    .sent-track { height:14px; border-radius:999px; background:#e2e8f0; overflow:hidden; width:100%; }
+    .sent-fill { width:0; height:100%; border-radius:999px; transition:width 1.1s ease; }
+    .sent-count { text-align:right; font-weight:900; color:#64748b; }
+    .fill-pos { background:linear-gradient(90deg, #16a34a, #86efac); }
+    .fill-neu { background:linear-gradient(90deg, #64748b, #cbd5e1); }
+    .fill-neg { background:linear-gradient(90deg, #ff3b57, #fb7185); }
+    .fill-etc { background:linear-gradient(90deg, #a855f7, #d8b4fe); }
+
+    .issue-list, .review-list, .dash-grid { display:grid; gap:14px; }
+    .feedback-mindmap-stack {
+      display: grid;
+      gap: 34px;
+      margin-bottom: 24px;
+      width: 100%;
+    }
+    .feedback-mindmap-panel h3 {
+      margin: 0 0 16px;
+      font-size: 24px;
+    }
+    .feedback-mindmap {
+      position: relative;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+      overflow: visible;
+      min-height: auto;
+    }
+    .mindmap-list {
+      position: relative;
+      inset: auto;
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      align-items: stretch;
+      width: 100%;
+    }
+    .mind-node {
+      position: relative;
+      width: 100%;
+      min-height: 164px;
+      padding: 20px 22px 18px;
+      border-radius: 24px;
+      border: 1px solid #e2e8f0;
+      background: rgba(255,255,255,.96);
+      box-shadow: 0 18px 30px rgba(15,23,42,.08);
+      backdrop-filter: blur(8px);
+      animation: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .mind-node h4 {
+      margin: 0 0 8px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -.02em;
+      color: #0f172a;
+    }
+    .mind-node p {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.62;
+      font-weight: 600;
+      color: #475569;
+    }
+    .mind-node .status-chip, .mind-node .sent-chip { margin-top: 14px; }
+    .dashboard-memo-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      gap: 0;
+      align-items: start;
+      overflow: visible;
+      width: 100%;
+    }
+    .dashboard-memo-main {
+      min-width: 0;
+      position: relative;
+      z-index: 12;
+      width: 100%;
+    }
+    .dashboard-memo-visual {
+      position: relative;
+      min-height: 100%;
+      display: flex;
+      justify-content: flex-start;
+      align-items: flex-start;
+      padding-top: 0;
+      overflow: visible;
+      z-index: 34;
+      pointer-events: none;
+    }
+    .dashboard-memo-visual::before {
+      display:none;
+    }
+    .dashboard-memo-character {
+      position: relative;
+      z-index: 40;
+      width: min(420vw, 6400px);
+      max-width: none;
+      filter: drop-shadow(0 40px 58px rgba(15,23,42,.2));
+      animation: decoFloatY 4.8s ease-in-out infinite;
+      transform: translateX(-48%) translateY(72px);
+      transform-origin: center bottom;
+      pointer-events: none;
+    }
+    .dash-memo-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 980px;
+      width: 100%;
+    }
+    .dash-memo-stack .dash-card {
+      padding: 18px 22px 18px;
+      border-radius: 22px;
+      width: 100%;
+    }
+    .dash-memo-stack .dash-top {
+      display: block;
+      margin-bottom: 12px;
+    }
+    .dash-memo-stack .memo-badge { margin-bottom: 10px; }
+    .dash-memo-stack .dash-card h4 { margin: 0; font-size: 22px; word-break: keep-all; }
+    .dash-memo-stack .memo-list { gap: 10px; }
+    .issue-item, .review-item, .dash-card { padding:18px; border-radius:18px; background:rgba(255,255,255,.92); border:1px solid #e2e8f0; box-shadow:0 10px 20px rgba(15,23,42,.05); width: 100%; }
+    .dash-card {
+      position:relative; padding:22px 22px 20px; border-radius:26px; overflow:hidden;
+      background:linear-gradient(180deg, rgba(255,255,255,.98), rgba(248,250,252,.96));
+      box-shadow:0 18px 34px rgba(15,23,42,.08);
+    }
+    .dash-card::before {
+      content:''; position:absolute; left:0; top:0; width:100%; height:6px;
+      background:linear-gradient(90deg, #ff3b57, #fb7185, #818cf8);
+      opacity:.92;
+    }
+    .dash-card.memo-scenic::after {
+      content:'';
+      position:absolute;
+      inset:0;
+      background-image:url('https://i.imgur.com/0jSZV9Y.png');
+      background-size:cover;
+      background-position:center;
+      opacity:.11;
+      pointer-events:none;
+      mix-blend-mode:soft-light;
+    }
+    .dash-card.memo-scenic > * { position:relative; z-index:1; }
+    .dash-top { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+    .memo-badge {
+      display:inline-flex; align-items:center; justify-content:center; padding:6px 10px; border-radius:999px;
+      background:#fff1f2; color:#be123c; font-size:11px; font-weight:900; letter-spacing:.08em;
+    }
+    .memo-list { margin:0; padding-left:18px; display:grid; gap:8px; }
+    .memo-tone-0 { background:linear-gradient(180deg, #ffffff, #f8fafc); }
+    .memo-tone-1 { background:linear-gradient(180deg, #ffffff, #f5f3ff); }
+    .memo-tone-2 { background:linear-gradient(180deg, #ffffff, #eff6ff); }
+    .memo-tone-3 { background:linear-gradient(180deg, #ffffff, #f0fdf4); }
+    .memo-tone-4 { background:linear-gradient(180deg, #ffffff, #fff7ed); }
+    .issue-item h4, .dash-card h4 { margin:0 0 8px; font-size:20px; font-weight:700; letter-spacing:-.02em; }
+    .issue-item p, .dash-card li, .review-item p { margin:0; font-size:15px; font-weight:600; color:#475569; line-height:1.6; }
+    .dash-card ul { margin:0; padding-left:18px; }
+    .review-meta { font-size:12px; font-weight:900; color:#94a3b8; margin-bottom:6px; }
+    .status-chip, .sent-chip {
+      display:inline-flex; padding:6px 10px; border-radius:999px; font-size:12px; font-weight:900; margin-top:10px;
+    }
+    .status-chip { background:#f8fafc; color:#334155; }
+    .sent-pos { background:#ecfdf5; color:#166534; }
+    .sent-neg { background:#fff1f2; color:#be123c; }
+    .sent-mix { background:#fff7ed; color:#c2410c; }
+
+    .yt-mini-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin-bottom:22px; width: 100%; }
+    .yt-mini { padding:18px 20px; border-radius:18px; background:rgba(255,255,255,.04); border:1px solid rgba(148,163,184,.15); position:relative; z-index:30; width: 100%; }
+    .yt-mini .mini { font-size:12px; font-weight:900; color:#cbd5e1; }
+    .yt-mini .big { margin-top:8px; font-size:clamp(34px,2vw,42px); font-weight:800; color:white; line-height:1; word-break: break-all; }
+    .creator-row { display:grid; grid-template-columns:170px 1fr 90px 70px; gap:12px; align-items:center; margin-bottom:14px; }
+    .creator-name { font-size:16px; font-weight:900; }
+    
+    .bar-track { height:14px; border-radius:999px; background:#e2e8f0; overflow:hidden; width:100%; }
+    .section-shell.dark .bar-track { background:rgba(255,255,255,.12); }
+    .bar-fill { width:0; height:100%; border-radius:999px; background:linear-gradient(90deg, var(--red), var(--red-2)); transition:width 1.1s ease; }
+    .creator-value, .creator-count { text-align:right; font-weight:900; font-size:15px; }
+    .note-list { display:flex; flex-direction: column; gap:14px; }
+    .note-item { padding:18px 20px; border-radius:18px; background:rgba(255,255,255,.92); border:1px solid #e2e8f0; box-shadow:0 10px 20px rgba(15,23,42,.06); display:block; color:var(--text); }
+    .note-tag { height:32px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; background:#f8fafc; color:#475569; font-size:12px; font-weight:900; }
+    .note-item p { margin:0; font-size:16px; font-weight:800; line-height:1.6; }
+
+    .table-shell { position:relative; z-index:30; border-radius:var(--radius-2xl); overflow:hidden; border:1px solid #e2e8f0; background:white; box-shadow:0 18px 34px rgba(15,23,42,.1); width: 100%; }
+    .table-shell.dark { border-color:#334155; background:rgba(15,23,42,.88); box-shadow:0 18px 34px rgba(0,0,0,.24); }
+    
+    .table-scroll { width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; display: block; }
+    .table-scroll table { width:100%; border-collapse:collapse; min-width: 640px; }
+    
+    th, td { padding:16px 14px; border-bottom:1px solid #e2e8f0; vertical-align:middle; text-align:left; font-size:14px; white-space: nowrap; }
+    .table-shell.dark th, .table-shell.dark td { border-bottom-color:rgba(148,163,184,.15); }
+    .table-shell.dark td { color:#e5e7eb; }
+    .table-shell td strong { color:var(--text); }
+    .table-shell.dark td strong { color:#f8fafc; }
+    .table-actions { display:flex; justify-content:center; margin:14px 0 28px; width: 100%; }
+    .more-btn {
+      display:inline-flex; align-items:center; justify-content:center; padding:10px 16px; border-radius:999px;
+      border:1px solid rgba(148,163,184,.28); background:#ffffff; color:#0f172a; font-size:13px; font-weight:900; cursor:pointer;
+      box-shadow:0 8px 18px rgba(15,23,42,.08);
+    }
+    .more-btn.dark {
+      background:rgba(255,255,255,.08); color:#ffffff; border-color:rgba(255,255,255,.18);
+      box-shadow:0 8px 18px rgba(0,0,0,.18);
+    }
+    .more-btn:hover { transform:translateY(-1px); }
+    th { position:sticky; top:0; z-index:2; background:#f8fafc; color:#475569; font-size:12px; font-weight:900; text-transform:uppercase; letter-spacing:.06em; }
+    .table-shell.dark th { background:rgba(15,23,42,.96); color:#cbd5e1; }
+    .rank { display:inline-flex; width:38px; height:38px; border-radius:999px; align-items:center; justify-content:center; background:rgba(255,59,87,.12); color:var(--red); font-weight:900; font-size:16px; }
+    .table-shell.dark .rank { background:rgba(255,59,87,.18); color:#fb7185; }
+    .video-title { font-weight:900; line-height:1.5; color:inherit; white-space:normal; min-width: 240px; }
+    .table-shell.dark .video-title { color:#f8fafc; }
+    .video-url { margin-top:8px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    .url-text { display:inline-block; max-width:240px; padding:8px 10px; border-radius:12px; background:#f8fafc; color:#334155; font-size:12px; font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; border:1px solid #e2e8f0; }
+    .table-shell.dark .url-text { background:rgba(255,255,255,.06); border-color:rgba(148,163,184,.14); color:#e2e8f0; }
+    .table-shell.dark a { color:#f8fafc; }
+    .url-btn { display:inline-flex; align-items:center; justify-content:center; padding:8px 10px; border-radius:12px; border:1px solid #fecdd3; background:#fff1f2; color:#be123c; font-size:12px; font-weight:900; cursor:pointer; }
+    .open-btn { background:var(--red); color:#ffffff !important; border-color:rgba(255,255,255,.12); }
+    .table-shell.dark .open-btn { background:#fb7185; color:#0f172a !important; border-color:transparent; }
+
+    .summary-grid { display:flex; flex-direction:column; gap:18px; width: 100%; }
+    .summary-card { padding:24px; border-radius:var(--radius-2xl); background:white; border:1px solid #e2e8f0; box-shadow:0 12px 24px rgba(15,23,42,.07); position:relative; z-index:30; width: 100%; }
+    .summary-card h3 { margin:0 0 10px; font-size:30px; line-height:1; letter-spacing:-.03em; color:#0b1328; font-weight:700; }
+    .summary-card p { margin:0; color:#475569; font-size:17px; font-weight:700; line-height:1.65; }
+    .footer { text-align:center; padding:42px 24px 60px; color:#64748b; font-size:15px; font-weight:800; width: 100%; }
+
+    .reveal { opacity:0; transform:translateY(20px); transition:all 0.8s ease; }
+    .reveal.visible { opacity:1; transform:none; }
+
+    @keyframes spinPulse {
+      0% { transform: scale(1) rotate(0deg); opacity: 0.8; }
+      50% { transform: scale(1.1) rotate(180deg); opacity: 1; }
+      100% { transform: scale(1) rotate(360deg); opacity: 0.8; }
+    }
+    @keyframes pulseLogo { 0%,100%{transform:translate(-50%,-50%) scale(1);} 50%{transform:translate(-50%,-50%) scale(1.03);} }
+    @keyframes floatAsset { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-20px);} }
+    @keyframes bounceInRight { 0%{transform:translateX(100vw);opacity:0;} 60%{transform:translateX(-30px);opacity:1;} 80%{transform:translateX(15px);opacity:1;} 100%{transform:translateX(0);opacity:1;} }
+    @keyframes bounceInLeft { 0%{transform:translateX(-100vw);opacity:0;} 60%{transform:translateX(30px);opacity:1;} 80%{transform:translateX(-15px);opacity:1;} 100%{transform:translateX(0);opacity:1;} }
+    @keyframes blink { 0%,100%{opacity:.55;transform:translateY(0);} 50%{opacity:1;transform:translateY(-2px);} }
+    @keyframes bounceY { 0%,100%{transform:translateX(-50%) translateY(0);} 50%{transform:translateX(-50%) translateY(-8px);} }
+    @keyframes heroReveal {
+      0% { opacity:0; transform:scale(1.035); filter:blur(10px); }
+      100% { opacity:1; transform:scale(1); filter:blur(0); }
+    }
+    @keyframes screenFx {
+      0% { opacity:0; }
+      18% { opacity:.95; }
+      100% { opacity:0; }
+    }
+    @keyframes sideFloat {
+      0%, 100% { transform: translate3d(0, var(--float-base, 0px), 0); }
+      50% { transform: translate3d(0, calc(var(--float-base, 0px) - 10px), 0); }
+    }
+    @keyframes decoFloatY {
+      0%, 100% { margin-top: 0; }
+      50% { margin-top: -12px; }
+    }
+    @keyframes nodeFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    /* 태블릿 환경 최적화 */
+    @media (max-width: 1280px) {
+      .grid-4 { display: grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .grid-3, .grid-2, .sent-grid { display: grid; grid-template-columns:1fr; }
+      .yt-mini-grid { display: grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+
+    @media (max-width: 980px) {
+      .section-deco, #side-followers, .dashboard-memo-visual { display: none !important; }
+      
+      .mindmap-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .dashboard-memo-layout { display: flex; flex-direction: column; width: 100%; gap: 0; }
+      .nav-links { display:none; }
+      #quick-nav { display:none; }
+      
+      .hero-copy { left:20px; right:20px; width: calc(100% - 40px); max-width: 100%; box-sizing: border-box; bottom: 60px; }
+      .hero-title { font-size:clamp(52px,12vw,90px); line-height: 1; }
+      .main-logo { width:280vw; max-width:none; top:42%; }
+      #hero { min-height:680px; }
+      .creator-row { grid-template-columns: 140px 1fr 80px 50px; }
+    }
+
+    /* 모바일 환경 극대화 최적화 */
+    @media (max-width: 760px) {
+      .feedback-mindmap { padding: 0; }
+      
+      .grid-4, .grid-3, .grid-2, .sent-grid, .yt-mini-grid, .mindmap-list { 
+        display: flex !important; 
+        flex-direction: column; 
+        width: 100%; 
+      }
+      
+      .stack { padding:60px 14px 30px; gap: 20px; }
+      .top-nav-inner { padding:0 14px; }
+      .section-content { padding:20px 14px 22px; }
+      .metric-card, .chart-card, .panel-card, .sent-card, .summary-card, .dash-card, .issue-item, .note-item { padding:16px; }
+      .chart-box { height: 240px; }
+      
+      .hero-copy { left:14px; right:14px; bottom: 40px; width:calc(100% - 28px); }
+      
+      .hero-pills { 
+        flex-wrap: wrap !important; 
+        justify-content: flex-start;
+        padding-bottom: 12px;
+        gap: 6px; 
+      }
+      .hero-pill { 
+        font-size:12px; 
+        padding:8px 12px; 
+        white-space: normal; 
+        word-break: keep-all; 
+        text-align: center;
+        flex: 0 0 auto;
+      }
+      
+      .brand { font-size:16px; }
+      .brand img { height:20px; }
+      .main-logo { width:420vw; max-width:none; top:35%; }
+      
+      .hero-title { font-size:clamp(42px,12vw,70px); line-height:1; }
+      .hero-desc { font-size: 14px; }
+      .page-title h1 { font-size:clamp(28px,8vw,42px); }
+      .page-title p { font-size: 14px; padding: 6px 12px; margin-top: 10px; }
+      
+      .section-heading { flex-direction: column; align-items: flex-start; gap: 8px; }
+      .section-heading h2 { font-size:clamp(24px,8vw,38px); }
+      .section-heading p { font-size: 13px; }
+      .heading-box { border-radius: 0 14px 14px 0; padding-right: 14px; width: 100%; border-left-width: 6px; }
+      
+      .yt-mini .big { font-size: 28px; }
+      
+      .sent-row { grid-template-columns:50px 1fr 40px; gap: 8px; width: 100%; align-items: center; }
+      .creator-row { grid-template-columns:80px 1fr 50px 36px; gap: 8px; }
+      .creator-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .creator-value { font-size: 12px; }
+      .creator-count { font-size: 11px; }
+      .bar-track { height: 8px; }
+      
+      th, td { padding: 10px 8px; font-size: 12px; }
+      .url-text { max-width: 160px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 로딩 오버레이 추가 -->
+  <div id="loading-overlay">
+    <img src="https://i.imgur.com/o3cNr86.png" alt="Loading Logo" class="loading-logo">
+    <div class="loading-text">Data Loading...</div>
+  </div>
+
+  <div id="screen-fx"></div>
+  
+  <div id="error-modal">
+    <div class="error-box">
+      <h3>데이터 연동 실패 🚨</h3>
+      <p>구글 스프레드시트 연동 중 <strong>권한 에러(CORS)</strong> 혹은 <strong>이전 버전 실행</strong> 문제가 발생했습니다.<br><br>
+      <strong>[해결 방법]</strong><br>
+      1. Apps Script 우측 상단 <strong>[배포] > [배포 관리]</strong><br>
+      2. 연필 아이콘(수정) 클릭<br>
+      3. 버전: <strong>새 버전 (New version)</strong> 으로 반드시 변경! 🌟<br>
+      4. 다음 권한으로 실행: <strong>나(Me)</strong><br>
+      5. 액세스 권한: <strong>모든 사용자(Anyone)</strong><br>
+      6. [배포] 클릭 후 변경사항을 확인해 주세요.</p>
+      <button class="error-btn" onclick="document.getElementById('error-modal').classList.remove('show')">기본 데이터로 확인하기</button>
+    </div>
+  </div>
+
+  <div id="main-container" class="show">
+    <header id="top-nav">
+      <div class="top-nav-inner">
+        <div class="brand" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+          <img src="https://i.imgur.com/o3cNr86.png" alt="mini logo">
+          <span>OVEN SMASH <span style="color:#fb7185;font-size:13px;font-weight:700;margin-left:6px;">TREND REPORT</span></span>
+        </div>
+        <nav class="nav-links">
+          <a href="#hero">HOME</a>
+          <a href="#kpi-section">대시보드</a>
+          <a href="#feedback-section">메인/피드백</a>
+          <a href="#youtube-section">크리에이터 영상</a>
+          <a href="#community-section">커뮤니티 리스트</a>
+        </nav>
+      </div>
+    </header>
+
+    <div id="side-followers" aria-hidden="true">
+      <img class="side-follower left" src="https://i.imgur.com/iImizcC.png" alt="">
+      <img class="side-follower right" src="https://i.imgur.com/AXOCaaZ.png" alt="">
+    </div>
+
+    <aside id="quick-nav">
+      <a href="#hero" class="quick-link" data-target="hero"><span class="label">메인</span><div class="nav-dot"></div></a>
+      <a href="#kpi-section" class="quick-link" data-target="kpi-section"><span class="label">대시보드</span><div class="nav-dot"></div></a>
+      <a href="#feedback-section" class="quick-link" data-target="feedback-section"><span class="label">메인/피드백</span><div class="nav-dot"></div></a>
+      <a href="#youtube-section" class="quick-link" data-target="youtube-section"><span class="label">크리에이터 영상/리스트</span><div class="nav-dot"></div></a>
+      <a href="#community-section" class="quick-link" data-target="community-section"><span class="label">커뮤니티 리스트</span><div class="nav-dot"></div></a>
+    </aside>
+
+    <section id="hero">
+      <div id="hero-assets" class="hero-assets"></div>
+      <img src="https://i.imgur.com/WLFJ3mg.png" alt="Main Logo" class="main-logo">
+
+      <div class="hero-copy">
+        <div class="hero-kicker" id="hero-date-kicker">데이터 확인 중...</div>
+        <h1 class="hero-title title-font">OVEN<br>SMASH</h1>
+        <p class="hero-desc"></p>
+        <div class="hero-pills">
+          <span class="hero-pill" id="hero-views">총 조회수 512,001</span>
+          <span class="hero-pill" id="hero-videos">관련 영상 105개</span>
+          <span class="hero-pill" id="hero-creators">크리에이터 36명</span>
+          <span class="hero-pill" id="hero-search">월간 검색량 48,900</span>
+          <span class="hero-pill" id="hero-downloads">다운로드 219,049</span>
+        </div>
+      </div>
+
+      <div class="scroll-down" onclick="document.getElementById('kpi-section').scrollIntoView({behavior:'smooth'})">SCROLL ↓</div>
+    </section>
+
+    <div class="stack">
+      <div class="page-title reveal">
+        <h1 class="title-font">쿠키런 : 오븐스매시 동향 조사</h1>
+        <p></p>
+      </div>
+
+      <section id="kpi-section" class="section-shell reveal">
+        <div class="section-bg"></div>
+        <img src="https://i.imgur.com/Wk0Vpnq.png" alt="decor" class="section-deco floating-deco" style="right:-90px; top:-150px; width:min(48vw,740px); transform:rotate(10deg);">
+        <div class="section-content">
+          <div class="section-heading">
+            <div class="heading-box">
+              <div class="section-label">Dashboard</div>
+              <h2 class="title-font">핵심 성과 지표 (KPI)</h2>
+              <p></p>
+            </div>
+          </div>
+
+          <div class="grid-4" style="margin-bottom:28px;">
+            <div class="card metric-card">
+              <div class="mini">글로벌 사전예약</div>
+              <div class="big title-font"><span class="counter" data-target="300">0</span>만명+</div>
+              <div class="sub">해외 비중 80%</div>
+            </div>
+            <div class="card metric-card" style="background:rgba(238,242,255,.96); border-color:#c7d2fe;">
+              <div class="mini" style="color:#4f46e5;">총 다운로드 (한국)</div>
+              <div class="big title-font" style="color:#312e81;"><span class="counter" id="kpi-downloads" data-target="219049">0</span>건</div>
+              <div class="sub" style="color:#818cf8;">런칭 직후 기준</div>
+            </div>
+            <div class="card metric-card" style="background:rgba(236,253,245,.96); border-color:#bbf7d0;">
+              <div class="mini" style="color:#059669;">총 추정 수익</div>
+              <div class="big title-font" style="color:#065f46;">$<span class="counter" id="kpi-revenue" data-target="151256">0</span></div>
+              <div class="sub" style="color:#34d399;">글로벌 통합 (USD)</div>
+            </div>
+            <div class="card metric-card" style="background:rgba(255,241,242,.96); border-color:#fecdd3;">
+              <div class="mini" style="color:#e11d48;">총 조회수</div>
+              <div class="big title-font" style="color:#881337;"><span class="counter" id="kpi-views" data-target="512001">0</span></div>
+              <div class="sub" style="color:#fb7185;">크리에이터 영상 총합</div>
+            </div>
+          </div>
+
+          <div class="grid-3">
+            <div class="card chart-card">
+              <h3>마켓별 스토어 평점 (5.0 만점)</h3>
+              <div class="chart-box"><canvas id="ratingChart"></canvas></div>
+            </div>
+            <div class="card chart-card">
+              <h3>월간 검색량 비율</h3>
+              <div class="chart-box"><canvas id="searchChart"></canvas></div>
+            </div>
+            <div class="card chart-card">
+              <h3>신규 콘텐츠 발행량</h3>
+              <div class="chart-box"><canvas id="contentChart"></canvas></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="feedback-section" class="section-shell reveal">
+        <div class="section-bg"></div>
+        <img src="https://i.imgur.com/1pcj4QK.png" alt="decor" class="section-deco floating-deco" style="right:-220px; top:-250px; width:min(68vw,1040px); transform:rotate(8deg);">
+        <div class="section-content">
+          <div class="section-heading">
+            <div class="heading-box" style="border-left-color:#f97316;">
+              <div class="section-label" style="color:#f97316;">Main / Dashboard</div>
+              <h2 class="title-font">메인 요약 / 유저 피드백</h2>
+              <p></p>
+            </div>
+          </div>
+
+          <div class="sent-grid">
+            <div class="sent-card">
+              <h3 style="margin:0 0 18px; font-size:24px;">피드백 감정 분포</h3>
+              <div id="sentimentBox"></div>
+            </div>
+            <div class="sent-card">
+              <h3 style="margin:0 0 18px; font-size:24px;">긍정 / 부정 핵심 키워드</h3>
+              <div class="grid-2" style="grid-template-columns:1fr 1fr; gap:14px;">
+                <div class="issue-item" style="background:#f0fdf4; border-color:#bbf7d0;">
+                  <h4>주요 긍정 반응</h4>
+                  <p>화려한 디자인/캐릭터<br>빠른 게임 템포<br>등급 무관 밸런스<br>낮은 과금 유도<br>빠른 피드백 대응</p>
+                </div>
+                <div class="issue-item" style="background:#fff1f2; border-color:#fecdd3;">
+                  <h4>주요 부정 반응</h4>
+                  <p>서버 불안정/렉<br>발열/최적화<br>UI/UX 문제<br>긴 로딩 시간<br>브롤스타즈 유사성<br>조작감 이슈</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="feedback-mindmap-stack">
+            <div class="feedback-mindmap-panel">
+              <h3>주요 이슈 / 논란</h3>
+              <div class="feedback-mindmap issues">
+                <div class="mindmap-list" id="issueList"></div>
+              </div>
+            </div>
+            <div class="feedback-mindmap-panel">
+              <h3>스토어 리뷰 메모</h3>
+              <div class="feedback-mindmap reviews">
+                <div class="mindmap-list" id="reviewList"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dashboard-memo-layout">
+            <div class="dashboard-memo-main">
+              <h3 style="margin:0 0 14px; font-size:24px;">대시보드 메모</h3>
+              <div class="dash-memo-stack" id="dashboardMemoGrid"></div>
+            </div>
+            <div class="dashboard-memo-visual" aria-hidden="true">
+              <img src="https://i.imgur.com/7ojsJNx.png" alt="" class="dashboard-memo-character">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="youtube-section" class="section-shell reveal">
+        <div class="section-bg dark"></div>
+        <img src="https://i.imgur.com/jsGvoZp.png" alt="decor" class="section-deco floating-deco dark-shadow" style="left:-260px; bottom:-300px; width:min(82vw,1260px); transform:rotate(-10deg);">
+        <div class="section-content" style="color:white;">
+          <div class="section-heading">
+            <div class="heading-box wide-heading">
+              <div class="section-label">Creator Video / Creator List</div>
+              <h2 class="title-font">크리에이터 관련 지표</h2>
+              <p></p>
+            </div>
+          </div>
+
+          <div class="yt-mini-grid">
+            <div class="yt-mini"><div class="mini">총 관련 영상</div><div class="big num-font counter" id="yt-videos" data-target="105">0</div></div>
+            <div class="yt-mini"><div class="mini">총 조회수</div><div class="big num-font counter" id="yt-views" data-target="512001">0</div></div>
+            <div class="yt-mini"><div class="mini">총 좋아요 / 댓글</div><div class="big num-font"><span class="counter" id="yt-likes" data-target="7102">0</span> / <span class="counter" id="yt-comments" data-target="1595">0</span></div></div>
+            <div class="yt-mini"><div class="mini">참여 크리에이터</div><div class="big num-font counter" id="yt-creators" data-target="36">0</div></div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:24px;">
+            <div class="card panel-card">
+              <div class="section-label">Creator Ranking</div>
+              <h3 class="title-font" style="font-size:30px; margin-top:8px;">크리에이터별 총 조회수</h3>
+              <p style="color:#64748b; font-size:17px; font-weight:700; margin:0 0 20px;"></p>
+              <div id="creatorRankList">
+                <!-- Javascript로 동적 렌더링됩니다 -->
+              </div>
+            </div>
+
+            <div class="card panel-card">
+              <div class="section-label">Video Notes</div>
+              <h3 class="title-font" style="font-size:30px; margin-top:8px;">상위 영상 공통 주제</h3>
+              <p style="color:#64748b; font-size:17px; font-weight:700; margin:0 0 20px;"></p>
+              <div class="note-list">
+                <div class="note-item"><p>신작 소개 / 첫인상 리뷰보다 ‘망했네요’, ‘살리는 방법’ 같은 문제 제기형 제목이 강하게 노출됨.</p></div>
+                <div class="note-item"><p>사기 캐릭터, 티어표, 특정 쿠키 성능 평가 등 밸런스/공략형 콘텐츠 비중이 큼.</p></div>
+                <div class="note-item"><p>패치, 최적화, 프레임, 렉/발열 등 기술 이슈를 다루는 영상도 상위권에 포함됐음.</p></div>
+                <div class="note-item"><p>해외 채널, 쇼츠/밈성 영상, 크리에이터 서바이벌 관련 영상까지 확산 포맷이 다양했음.</p></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-shell" style="margin-bottom:10px;">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:70px; text-align:center;">순위</th>
+                    <th style="min-width:200px;">크리에이터명</th>
+                    <th style="min-width:120px; text-align:right;">총 조회수</th>
+                    <th style="min-width:100px; text-align:right;">좋아요</th>
+                    <th style="min-width:100px; text-align:right;">댓글</th>
+                    <th style="min-width:80px; text-align:right;">영상 수</th>
+                  </tr>
+                </thead>
+                <tbody id="creatorTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-actions">
+            <button id="creatorMoreBtn" class="more-btn" type="button">더보기</button>
+          </div>
+
+          <div class="table-shell dark" style="margin-top:8px;">
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:70px; text-align:center;">순위</th>
+                    <th style="min-width:180px;">채널명</th>
+                    <th style="min-width:300px;">영상 제목 / URL</th>
+                    <th style="min-width:100px; text-align:right;">조회수</th>
+                    <th style="min-width:90px; text-align:right;">좋아요</th>
+                    <th style="min-width:90px; text-align:right;">댓글</th>
+                  </tr>
+                </thead>
+                <tbody id="videoTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="table-actions">
+            <button id="videoMoreBtn" class="more-btn dark" type="button">더보기</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="community-section" class="section-shell reveal">
+        <div class="section-bg"></div>
+        <img src="https://i.imgur.com/AvlRMJy.png" alt="decor" class="section-deco floating-deco" style="right:-84px; top:-164px; width:min(40vw,620px); transform:rotate(10deg);">
+        <div class="section-content">
+          <div class="section-heading">
+            <div class="heading-box">
+              <div class="section-label">Community List</div>
+              <h2 class="title-font">관련 채널 현황</h2>
+              <p></p>
+            </div>
+          </div>
+
+          <div>
+            <div class="table-shell">
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr><th style="width:70px">No</th><th>구분</th><th>채널</th><th>이용자 수</th><th>링크</th><th>비고</th></tr>
+                  </thead>
+                  <tbody id="communityTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="table-actions">
+              <button id="communityMoreBtn" class="more-btn" type="button">더보기</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footer"></footer>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxqLRoFgMM3bwA0zLgZ8u-D3y1X7aU8_Kd9Li7xMwxD8KCqI0a3Y43RK0DDpf9cnXeM/exec"; 
+
+    const HERO_ASSETS = [
+      { src: 'https://i.imgur.com/jsGvoZp.png', cls: 'bounce-right delay-100', cx: 0.84, cy: 0.20, z: 42 },
+      { src: 'https://i.imgur.com/1pcj4QK.png', cls: 'bounce-right delay-300', cx: 0.73, cy: 0.12, z: 34 },
+      { src: 'https://i.imgur.com/C4hp9er.png', cls: 'bounce-right delay-200', cx: 0.84, cy: 0.38, z: 50 },
+      { src: 'https://i.imgur.com/Heu7Nxm.png', cls: 'bounce-right delay-500', cx: 0.88, cy: 0.84, z: 26 },
+      { src: 'https://i.imgur.com/7ojsJNx.png', cls: 'bounce-right delay-400', cx: 0.62, cy: 0.74, z: 36 },
+      { src: 'https://i.imgur.com/AXOCaaZ.png', cls: 'bounce-right delay-600', cx: 0.69, cy: 0.82, z: 40 },
+      { src: 'https://i.imgur.com/Wk0Vpnq.png', cls: 'bounce-left delay-200', cx: 0.30, cy: 0.58, z: 56 },
+      { src: 'https://i.imgur.com/AvlRMJy.png', cls: 'bounce-left delay-400', cx: 0.08, cy: 0.69, z: 30 },
+      { src: 'https://i.imgur.com/hiYdAG4.png', cls: 'bounce-left delay-100', cx: 0.07, cy: 0.36, z: 46 },
+      { src: 'https://i.imgur.com/9HI1PwM.png', cls: 'bounce-left delay-500', cx: 0.26, cy: 0.22, z: 32 },
+      { src: 'https://i.imgur.com/iImizcC.png', cls: 'bounce-left delay-300', cx: 0.35, cy: 0.27, z: 36 },
+      { src: 'https://i.imgur.com/ATtcQNt.png', cls: 'bounce-left delay-600', cx: 0.80, cy: 0.11, z: 58 }
+    ];
+
+    let CREATORS = [
+      {"name": "테드TV", "views": 138524, "likes": 2159, "comments": 851, "videos": 6},
+      {"name": "너굴몬", "views": 105392, "likes": 1420, "comments": 81, "videos": 4},
+      {"name": "토이쿠", "views": 55140, "likes": 655, "comments": 166, "videos": 4},
+      {"name": "무명 / Mumei", "views": 54632, "likes": 827, "comments": 119, "videos": 4},
+      {"name": "시로Siro", "views": 41488, "likes": 584, "comments": 114, "videos": 13},
+      {"name": "Juicy - Clash Royale", "views": 24607, "likes": 264, "comments": 0, "videos": 1},
+      {"name": "쿠키부숴반죽만드는자", "views": 20970, "likes": 111, "comments": 32, "videos": 1},
+      {"name": "떠키 DDucky", "views": 8963, "likes": 260, "comments": 23, "videos": 1},
+      {"name": "큼이별이네집", "views": 5805, "likes": 37, "comments": 3, "videos": 4},
+      {"name": "startkio", "views": 4778, "likes": 56, "comments": 2, "videos": 6},
+      {"name": "박김례", "views": 4622, "likes": 89, "comments": 27, "videos": 1},
+      {"name": "수세미맛 쿠키", "views": 4272, "likes": 19, "comments": 2, "videos": 2},
+      {"name": "몽골레 파스타", "views": 3595, "likes": 21, "comments": 4, "videos": 2},
+      {"name": "ND러너", "views": 2706, "likes": 30, "comments": 2, "videos": 1},
+      {"name": "꼬꼬아빠", "views": 2502, "likes": 11, "comments": 3, "videos": 4},
+      {"name": "MANDOO", "views": 2161, "likes": 4, "comments": 11, "videos": 1},
+      {"name": "오순도순", "views": 2060, "likes": 12, "comments": 2, "videos": 2},
+      {"name": "월곶tv", "views": 1850, "likes": 10, "comments": 1, "videos": 1},
+      {"name": "딩딩", "views": 1832, "likes": 24, "comments": 0, "videos": 1},
+      {"name": "우주에이드", "views": 1738, "likes": 12, "comments": 0, "videos": 1},
+      {"name": "MichaX", "views": 1725, "likes": 25, "comments": 3, "videos": 1},
+      {"name": "쿠키런: 오븐스매시", "views": 1589, "likes": 47, "comments": 19, "videos": 2},
+      {"name": "본이", "views": 1494, "likes": 86, "comments": 26, "videos": 1},
+      {"name": "v2_17HX", "views": 1388, "likes": 4, "comments": 1, "videos": 1},
+      {"name": "Its Rayzeen", "views": 1319, "likes": 17, "comments": 4, "videos": 1},
+      {"name": "goober", "views": 1161, "likes": 27, "comments": 8, "videos": 1},
+      {"name": "AshifBS", "views": 1153, "likes": 20, "comments": 0, "videos": 1},
+      {"name": "수나 간식 당번🐙", "views": 1135, "likes": 6, "comments": 0, "videos": 1},
+      {"name": "완관쓴키위새", "views": 1112, "likes": 14, "comments": 4, "videos": 1},
+      {"name": "iPICKmyBUTT", "views": 1087, "likes": 56, "comments": 24, "videos": 1},
+      {"name": "나이스주주", "views": 999, "likes": 1, "comments": 0, "videos": 1},
+      {"name": "Kova", "views": 862, "likes": 61, "comments": 32, "videos": 1},
+      {"name": "Gryver", "views": 747, "likes": 0, "comments": 2, "videos": 1},
+      {"name": "반린", "views": 728, "likes": 0, "comments": 0, "videos": 1},
+      {"name": "혁우 tv", "views": 712, "likes": 0, "comments": 1, "videos": 1},
+      {"name": "Mizuh", "views": 680, "likes": 21, "comments": 1, "videos": 1}
+    ];
+    let VIDEOS = [{"creator": "테드TV", "title": "이 게임 솔직히 망했네요 근데 살리는 방법은 있습니다. 쿠키런 오븐스매시", "tags": "오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠오스 | CookieRun Oven Smash | CookieRun: Oven Smash | #쿠키런오븐스매시 | #쿠오스 | #오븐스매시 | cookierun oven smash | cookierun: oven smash | 쿠키런오븐스매시", "views": 50699, "likes": 790, "comments": 388, "url": "https://www.youtube.com/watch?v=X0KH4UfaVN0"}, {"creator": "너굴몬", "title": "쿠키런 오븐 스매시 개사기 캐릭터?!", "tags": "#오븐스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | CookieRun Oven Smash | CookieRun: Oven Smash | 오븐 스매시 | 쿠키런오븐스매시", "views": 46064, "likes": 465, "comments": 31, "url": "https://www.youtube.com/watch?v=ylnY8i8mmoc"}, {"creator": "테드TV", "title": "쿠키런: 오븐스매시 드디어 나왔군요 바로 해봤습니다", "tags": "오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠오스 | CookieRun Oven Smash | CookieRun: Oven Smash | #쿠키런오븐스매시 | #오븐스매시 | cookierun oven smash | cookierun: oven smash | 쿠키런오븐스매시", "views": 28238, "likes": 361, "comments": 142, "url": "https://www.youtube.com/watch?v=NCr2oOh_60A"}, {"creator": "테드TV", "title": "내일 정식 런칭! 시작전 이건 반드시 알고 가야합니다 쿠키런 오븐스매시", "tags": "오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠오스 | CookieRun Oven Smash | CookieRun: Oven Smash | #쿠키런오븐스매시 | #쿠오스 | #오븐스매시 | cookierun oven smash | cookierun: oven smash | 쿠키런오븐스매시", "views": 27192, "likes": 402, "comments": 150, "url": "https://www.youtube.com/watch?v=ggiO_7vhub0"}, {"creator": "무명 / Mumei", "title": "이게 칠리야", "tags": "오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠키런오븐스매시", "views": 24755, "likes": 232, "comments": 48, "url": "https://www.youtube.com/watch?v=ZhkzKkL5Ckw"}, {"creator": "Juicy - Clash Royale", "title": "NEW BEST MOBILE GAME COOKIE RUN OVEN SMASH!", "tags": "CookieRun Oven Smash | CookieRun: Oven Smash | cookierun oven smash | cookierun: oven smash", "views": 24607, "likes": 264, "comments": 0, "url": "https://www.youtube.com/watch?v=h_HWZ5Q-pmw"}, {"creator": "너굴몬", "title": "쿠키런 오븐 스매시 딱 만원만 지르면?!", "tags": "오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | CookieRun Oven Smash | CookieRun: Oven Smash | #오븐스매시 | 오븐 스매시 | 쿠키런오븐스매시", "views": 22384, "likes": 452, "comments": 23, "url": "https://www.youtube.com/watch?v=KPDwD-Z0uA8"}, {"creator": "무명 / Mumei", "title": "무명, 출격 #오븐스매시크리에이터서바이벌", "tags": "오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠키런오븐스매시", "views": 21155, "likes": 432, "comments": 20, "url": "https://www.youtube.com/watch?v=HCvDF_65KBA"}, {"creator": "쿠키부숴반죽만드는자", "title": "[쿠키런]쿠키런 오븐스매시 리뷰 #쿠키런 #쿠키런오븐브레이크 #shorts #meme #쿠킹덤 #쿠키런킹덤 #쿠모탑 #쿠키런모험의탑 #쿠키런오븐스매시 #쿠오스 #브롤스타즈 #브롤", "tags": "#쿠키런오븐스매시 | 오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠오스 | 쿠키런오븐스매시", "views": 20970, "likes": 111, "comments": 32, "url": "https://www.youtube.com/watch?v=TLYkiZgYNuo"}, {"creator": "너굴몬", "title": "쿠키런 + 브롤스타즈?!", "tags": "오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | #쿠키런오븐스매시 | 오븐 스매시 | 쿠키런오븐스매시", "views": 19112, "likes": 165, "comments": 19, "url": "https://www.youtube.com/watch?v=Bm5Uo4dJ9s0"}, {"creator": "토이쿠", "title": "쿠키런신작! 오븐스매시 이것부터 하세요! 벌써 사기캐릭 떴냐?", "tags": "오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠오스 | CookieRun Oven Smash | CookieRun: Oven Smash | #쿠키런오븐스매시 | #쿠오스 | #오븐스매시 | 쿠키런오븐스매시", "views": 18565, "likes": 220, "comments": 57, "url": "https://www.youtube.com/watch?v=NpePvJ-rckQ"}, {"creator": "토이쿠", "title": "쿠키런 오븐스매시 티어 리스트! 해외랑 국내랑 달라?", "tags": "오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠오스 | CookieRun Oven Smash | CookieRun: Oven Smash | #쿠키런오븐스매시 | #쿠오스 | #오븐스매시 | 쿠키런오븐스매시", "views": 18531, "likes": 209, "comments": 77, "url": "https://www.youtube.com/watch?v=6GytxhrbE20"}, {"creator": "너굴몬", "title": "쿠키런 오븐 스매시 의외의 사기 캐릭터?!", "tags": "CookieRun: Oven Smash | #오븐스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | CookieRun Oven Smash | 오븐 스매시 | 쿠키런오븐스매시", "views": 17832, "likes": 338, "comments": 8, "url": "https://www.youtube.com/watch?v=bBqOD4WCV_0"}, {"creator": "테드TV", "title": "용쿠 쓰레기라고? 이렇게 쓰시면 됩니다 쿠키런 오븐스매시", "tags": "오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠오스 | CookieRun Oven Smash | CookieRun: Oven Smash | #쿠키런오븐스매시 | #쿠오스 | #오븐스매시 | cookierun oven smash | cookierun: oven smash | 쿠키런오븐스매시", "views": 16927, "likes": 288, "comments": 81, "url": "https://www.youtube.com/watch?v=AeRaji4x-vE"}, {"creator": "테드TV", "title": "만렙이 확장됐다고? 벌써 패치? 현실적인 티어표 쿠키런 오븐스매시", "tags": "쿠오스 | CookieRun Oven Smash | CookieRun: Oven Smash | 오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | #쿠키런오븐스매시 | #쿠오스 | #오븐스매시 | cookierun oven smash | cookierun: oven smash | 쿠키런오븐스매시", "views": 13624, "likes": 227, "comments": 76, "url": "https://www.youtube.com/watch?v=oa_6WlEI7f8"}, {"creator": "토이쿠", "title": "도망가면 뽑기 망? SSS 사기티어 정글전사 쿠키! 오븐스매시", "tags": "쿠오스 | CookieRun: Oven Smash | 오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | CookieRun Oven Smash | #쿠키런오븐스매시 | #쿠오스 | #오븐스매시 | 쿠키런오븐스매시", "views": 10249, "likes": 120, "comments": 16, "url": "https://www.youtube.com/watch?v=6Rl13z0cnLA"}, {"creator": "시로Siro", "title": "전 프로가 알려주는 쿠키런 오븐스매시 시로표 티어리스트", "tags": "오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠오스 | CookieRun Oven Smash | CookieRun: Oven Smash | #쿠키런오븐스매시 | #오븐스매시 | 쿠키런오븐스매시", "views": 9197, "likes": 89, "comments": 59, "url": "https://www.youtube.com/watch?v=q-HMs1gT3bQ"}, {"creator": "떠키 DDucky", "title": "쿠키런 오븐스매시 긴급 밸패 블루슬러스 너프 감다살 패치 떴나 ㄷㄷ", "tags": "오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠오스 | 쿠키런오븐스매시", "views": 8963, "likes": 260, "comments": 23, "url": "https://www.youtube.com/watch?v=luzNtDl3VZ4"}, {"creator": "시로Siro", "title": "쿠키런 오븐스매시 뉴비라면 무조건 보세요. 랭커의 첫 날 쿠키 픽!!", "tags": "쿠오스 | CookieRun Oven Smash | CookieRun: Oven Smash | 오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | #쿠키런오븐스매시 | #오븐스매시 | 쿠키런오븐스매시", "views": 8633, "likes": 128, "comments": 9, "url": "https://www.youtube.com/watch?v=sj5E-q4DiYs"}, {"creator": "테드TV", "title": "손에땀을 쥐는 초접전? 쿠키런 오븐스매시 대회 첫날!","tags": "쿠오스 | CookieRun Oven Smash | CookieRun: Oven Smash | 오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | #쿠키런오븐스매시 | #쿠오스 | #오븐스매시 | cookierun oven smash | cookierun: oven smash | 쿠키런오븐스매시", "views": 7844, "likes": 91, "comments": 14, "url": "https://www.youtube.com/watch?v=x4ZK0QH4kKU"}, {"creator": "테드TV", "title": "랭커들이 전부 쓰는 쿠키는? 쿠키런 오븐스매시 메타 총정리", "tags": "쿠오스 | CookieRun Oven Smash | CookieRun: Oven Smash | 오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | #쿠키런오븐스매시 | #쿠오스 | #오븐스매시 | cookierun oven smash | cookierun: oven smash | 쿠키런오븐스매시", "views": 7708, "likes": 134, "comments": 26, "url": "https://www.youtube.com/watch?v=s4PU3eyR_Hk"}, {"creator": "무명 / Mumei", "title": "너프? 나랑은 상관없는 얘기", "tags": "오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠키런오븐스매시", "views": 7582, "likes": 115, "comments": 22, "url": "https://www.youtube.com/watch?v=6mH9Ns3nJnQ"}, {"creator": "무명 / Mumei", "title": "칠리맛 쿠키 아직도 안 뽑았다고?", "tags": "오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠키런오븐스매시", "views": 6399, "likes": 48, "comments": 29, "url": "https://www.youtube.com/watch?v=UvyYYiYv3pE"}, {"creator": "시로Siro", "title": "블루슬러시보다 좋은 쿠키가 나왔습니다. | 블랙푸딩맛 쿠키 실전 리뷰 |", "tags": "쿠오스 | CookieRun Oven Smash | CookieRun: Oven Smash | 오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐 스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | #쿠키런오븐스매시 | #오븐스매시 | 쿠키런오븐스매시", "views": 6329, "likes": 104, "comments": 8, "url": "https://www.youtube.com/watch?v=Xw1lKmpm-Xo"}, {"creator": "큼이별이네집", "title": "쿠키런 오븐스매시 크리에이터 서바이벌에 신청합니다!! #오븐스매시크리에이터서바이벌 #쿠오스 #쿠키런오븐스매시", "tags": "오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠키런오븐스매시", "views": 3052, "likes": 15, "comments": 2, "url": "https://www.youtube.com/watch?v=YwvCdEh7Qs8"}, {"creator": "ND러너", "title": "1부 쿠오시 시참 봇제외 3연승 달성 팀원 깊카1만원 발열 렉없이 PC로 하세요!! 2부 킹덤 무과금 111만개 커터2800개 숙명커터260개 신기록도전", "tags": "오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐 스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠오스 | CookieRun Oven Smash | CookieRun: Oven Smash | #쿠키런오븐스매시 | #쿠오스 | #오븐스매시 | 쿠키런오븐스매시", "views": 2671, "likes": 30, "comments": 2, "url": "https://www.youtube.com/watch?v=sQdLxLwb7yw"}, {"creator": "꼬꼬아빠", "title": "쿠키런 오븐스매시 - 글자 가독성 해결법! 설정만 바꾸면 됩니다", "tags": "쿠키런 오븐 스매시 | 쿠키런오븐스매시 | 오븐 스매시 | 오븐스매시", "views": 1195, "likes": 6, "comments": 1, "url": "https://www.youtube.com/watch?v=9wqSgqQYgYQ"}, {"creator": "MichaX", "title": "Acaban de actualizar Cookie Run Oven smash", "tags": "cookierun oven smash", "views": 1720, "likes": 25, "comments": 2, "url": "https://www.youtube.com/watch?v=E_NVquqMcQ0"}, {"creator": "Its Rayzeen", "title": "Nuevo Parche Cookie Run: Oven Smash", "tags": "Cookie Run Oven Smash", "views": 1313, "likes": 17, "comments": 3, "url": "https://www.youtube.com/watch?v=21K-_WBdaNw"}, {"creator": "goober", "title": "#cookierun:oven smash", "tags": "cookierun", "views": 1160, "likes": 27, "comments": 8, "url": "https://www.youtube.com/watch?v=9TkJH9IVhic"}, {"creator": "AshifBS", "title": "Cookie run oven smash edit", "tags": "cookierun oven smash", "views": 1116, "likes": 20, "comments": 0, "url": "https://www.youtube.com/watch?v=KUL7-0klZI0"}, {"creator": "오순도순", "title": "쿠키 하나씩 다 해보는 중", "tags": "오븐스매시", "views": 1018, "likes": 5, "comments": 0, "url": "https://www.youtube.com/watch?v=f3YWPyiGDvE"}, {"creator": "Kova", "title": "The Best Comp To Use In Cookie Run Oven Smash", "tags": "Cookie Run Oven Smash", "views": 780, "likes": 58, "comments": 32, "url": "https://www.youtube.com/watch?v=PPF1aUTY7eA"}, {"creator": "Sol Invictus", "title": "CookieRun Oven Smash Ranked", "tags": "Cookie Run Oven Smash", "views": 634, "likes": 16, "comments": 0, "url": "https://www.youtube.com/watch?v=Pt-5NCwhPPs"}, {"creator": "王凱爾", "title": "Cookie Run: Oven Smash | Gameplay", "tags": "Cookie Run", "views": 500, "likes": 0, "comments": 0, "url": "https://www.youtube.com/watch?v=Qk6GxY7R5bQ"}, {"creator": "쿠키런하늘", "title": "쿠키런 오븐스매시 신규 쿠키 미리보기", "tags": "쿠키런오븐스매시", "views": 262, "likes": 5, "comments": 1, "url": "https://www.youtube.com/watch?v=9V7OKl_n2qE"}, {"creator": "쿠키런하늘", "title": "쿠키런 오븐스매시 블루슬러시 리뷰", "tags": "쿠키런오븐스매시", "views": 150, "likes": 1, "comments": 0, "url": "https://www.youtube.com/watch?v=6oQ7Dlt2yaA"}, {"creator": "쿠키런하늘", "title": "쿠키런 오븐스매시 초보자 팁", "tags": "쿠키런오븐스매시", "views": 67, "likes": 0, "comments": 0, "url": "https://www.youtube.com/watch?v=q9QzQmITzs0"}, {"creator": "Mavius", "title": "CookieRun Oven Smash pvp", "tags": "Cookie Run Oven Smash", "views": 433, "likes": 31, "comments": 5, "url": "https://www.youtube.com/watch?v=O5g2t7e5Ims"}, {"creator": "BaBeL TOP", "title": "Cookie Run Oven Smash match", "tags": "CookieRun Oven Smash", "views": 230, "likes": 8, "comments": 3, "url": "https://www.youtube.com/watch?v=tXNgY1Gc4cw"}, {"creator": "BaBeL TOP", "title": "Cookie Run Oven Smash short review", "tags": "CookieRun Oven Smash", "views": 185, "likes": 9, "comments": 0, "url": "https://www.youtube.com/watch?v=ZK3Tj2w_nKQ"}, {"creator": "crwz22", "title": "Cookie Run Oven Smash lag review", "tags": "CookieRun Oven Smash", "views": 392, "likes": 19, "comments": 33, "url": "https://www.youtube.com/watch?v=dqS2ZySGO9o"}, {"creator": "Hanniie", "title": "Cookie Run Oven Smash first impressions", "tags": "CookieRun Oven Smash", "views": 335, "likes": 14, "comments": 9, "url": "https://www.youtube.com/watch?v=TdM8KJkg1kY"}, {"creator": "Berka", "title": "Cookie Run Oven Smash thoughts", "tags": "CookieRun Oven Smash", "views": 295, "likes": 14, "comments": 29, "url": "https://www.youtube.com/watch?v=6Tv0nJIGF8Q"}, {"creator": "글라스이치", "title": "쿠오스 매칭 후기", "tags": "쿠오스", "views": 112, "likes": 10, "comments": 2, "url": "https://www.youtube.com/watch?v=xx0jT3KvwL4"}, {"creator": "글라스이치", "title": "쿠오스 신규 쿠키", "tags": "쿠오스", "views": 75, "likes": 5, "comments": 1, "url": "https://www.youtube.com/watch?v=UV0K0as4Wps"}, {"creator": "글라스이치", "title": "쿠오스 짧은 리뷰", "tags": "쿠오스", "views": 54, "likes": 3, "comments": 1, "url": "https://www.youtube.com/watch?v=2X3KDq9owQo"}, {"creator": "글라스이치", "title": "쿠오스 공략", "tags": "쿠오스", "views": 44, "likes": 1, "comments": 0, "url": "https://www.youtube.com/watch?v=SGV47jP0n3k"}, {"creator": "Cyber Mini", "title": "Cookie Run Oven Smash mini review", "tags": "CookieRun Oven Smash", "views": 214, "likes": 4, "comments": 0, "url": "https://www.youtube.com/watch?v=bL3u7d9mJvU"}, {"creator": "오스", "title": "#쿠오스 #신캐(블랙푸딩맛 쿠키)", "tags": "#쿠오스 | 쿠오스", "views": 46, "likes": 0, "comments": 1, "url": "https://www.youtube.com/watch?v=CHHGYSh6uSA"}, {"creator": "성은결", "title": "DJ 미야 쿠키런 오븐스매시 시위 2화 #DJ미야 #쿠키런오븐스매시", "tags": "#쿠키런오븐스매시 | 오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠키런오븐스매시", "views": 41, "likes": 0, "comments": 0, "url": "https://www.youtube.com/watch?v=FF3Zhiuw-l8"}, {"creator": "담비1", "title": "[쿠키런오븐스매시] 점수 올리기", "tags": "오븐 스매시 | 오븐스매시 | 쿠키런 오븐 스매시 | 쿠키런 오븐스매시 | 쿠키런: 오븐스매시 | 쿠키런 : 오븐 스매시 | 쿠키런:오븐스매시 | 쿠키런 :오븐스매시 | 쿠키런오븐스매시", "views": 38, "likes": 1, "comments": 0, "url": "https://www.youtube.com/watch?v=YY0d6g_949o"}];
+    let CHANNELS = [{"no": 1, "type": "공식", "channel": "유튜브", "users": " 2.48 만", "link": "https://www.youtube.com/channel/UCEyX9FmzeFuDIEMIEDXzw4Q", "note": ""}, {"no": 2, "type": "공식", "channel": "X", "users": 5305, "link": "https://x.com/CROvenSmashKR", "note": ""}, {"no": 3, "type": "공식", "channel": "네이버 카페", "users": 3160, "link": "https://cafe.naver.com/crovensmashkr", "note": ""}, {"no": 4, "type": "공식", "channel": "인스타그램", "users": 940, "link": "https://www.instagram.com/crovensmash_kr/", "note": ""}, {"no": 5, "type": "유저", "channel": "카톡 오픈채팅", "users": 325, "link": "https://open.kakao.com/o/gOTyrlkh", "note": "쿠키런 킹덤 포함"}, {"no": 6, "type": "유저", "channel": "카톡 오픈채팅", "users": 223, "link": "https://open.kakao.com/o/gfQc01Sf", "note": ""}, {"no": 7, "type": "유저", "channel": "카톡 오픈채팅", "users": 214, "link": "https://open.kakao.com/o/gwUnA8hf", "note": "타 게임 포함"}, {"no": 8, "type": "유저", "channel": "카톡 오픈채팅", "users": 116, "link": "https://open.kakao.com/o/gRHh9rnh", "note": ""}, {"no": 9, "type": "유저", "channel": "카톡 오픈채팅", "users": 55, "link": "https://open.kakao.com/o/gaIxg25f", "note": "특정 길드 커뮤니티"}, {"no": 10, "type": "유저", "channel": "카톡 오픈채팅", "users": 41, "link": "https://open.kakao.com/o/ggXOOxph", "note": ""}, {"no": 11, "type": "유저", "channel": "카톡 오픈채팅", "users": 36, "link": "https://open.kakao.com/o/g0zPp3mi", "note": ""}, {"no": 12, "type": "유저", "channel": "카톡 오픈채팅", "users": 36, "link": "https://open.kakao.com/o/gaFwgK6c", "note": ""}, {"no": 13, "type": "유저", "channel": "카톡 오픈채팅", "users": 34, "link": "https://open.kakao.com/o/gXdroS3f", "note": "데브시스터즈 타 게임 포함"}, {"no": 14, "type": "유저", "channel": "카톡 오픈채팅", "users": 28, "link": "https://open.kakao.com/o/gaQ0mwsh", "note": ""}, {"no": 15, "type": "유저", "channel": "카톡 오픈채팅", "users": 22, "link": "https://open.kakao.com/o/gGYuUVii", "note": ""}, {"no": 16, "type": "유저", "channel": "카톡 오픈채팅", "users": 20, "link": "https://open.kakao.com/o/pSsuAXfi", "note": ""}, {"no": 17, "type": "유저", "channel": "카톡 오픈채팅", "users": 19, "link": "https://open.kakao.com/o/gEs64wvh", "note": "특정 길드 커뮤니티"}, {"no": 18, "type": "유저", "channel": "카톡 오픈채팅", "users": 19, "link": "https://open.kakao.com/o/gnNBrpEh", "note": "특정 길드 커뮤니티"}, {"no": 19, "type": "유저", "channel": "카톡 오픈채팅", "users": 14, "link": "https://open.kakao.com/o/ge98Afni", "note": ""}, {"no": 20, "type": "유저", "channel": "카톡 오픈채팅", "users": 13, "link": "https://open.kakao.com/o/gQVu4Xgi", "note": ""}, {"no": 21, "type": "유저", "channel": "카톡 오픈채팅", "users": 13, "link": "https://open.kakao.com/o/gnryJemi", "note": "특정 길드 커뮤니티"}, {"no": 22, "type": "유저", "channel": "카톡 오픈채팅", "users": 13, "link": "https://open.kakao.com/o/g7SF04li", "note": "특정 길드 커뮤니티"}, {"no": 23, "type": "유저", "channel": "카톡 오픈채팅", "users": 11, "link": "https://open.kakao.com/o/g4pco5fi", "note": ""}, {"no": 24, "type": "유저", "channel": "카톡 오픈채팅", "users": 10, "link": "https://open.kakao.com/o/gHkgiQmi", "note": ""}, {"no": 25, "type": "유저", "channel": "카톡 오픈채팅", "users": 10, "link": "https://open.kakao.com/o/gLL6Fuch", "note": ""}, {"no": 26, "type": "유저", "channel": "카톡 오픈채팅", "users": 10, "link": "https://open.kakao.com/o/gf8a97eh", "note": ""}, {"no": 27, "type": "유저", "channel": "카톡 오픈채팅", "users": 9, "link": "https://open.kakao.com/o/gDB4Ufni", "note": "쿠키런 킹덤 포함"}, {"no": 28, "type": "유저", "channel": "카톡 오픈채팅", "users": 7, "link": "https://open.kakao.com/o/gjxOjKmh", "note": ""}, {"no": 29, "type": "유저", "channel": "카톡 오픈채팅", "users": 6, "link": "https://open.kakao.com/o/gIkSdWsh", "note": ""}, {"no": 30, "type": "유저", "channel": "카톡 오픈채팅", "users": 6, "link": "https://open.kakao.com/o/pujntKli", "note": ""}, {"no": 31, "type": "유저", "channel": "카톡 오픈채팅", "users": 6, "link": "https://open.kakao.com/o/pt52cLhi", "note": ""}, {"no": 32, "type": "유저", "channel": "카톡 오픈채팅", "users": 5, "link": "https://open.kakao.com/o/phlToxli", "note": ""}, {"no": 33, "type": "유저", "channel": "카톡 오픈채팅", "users": 5, "link": "https://open.kakao.com/o/p9IJFini", "note": ""}, {"no": 34, "type": "유저", "channel": "카톡 오픈채팅", "users": 5, "link": "https://open.kakao.com/o/gYh7oArh", "note": ""}, {"no": 35, "type": "유저", "channel": "카톡 오픈채팅", "users": 4, "link": "https://open.kakao.com/o/gTPyjkmi", "note": "특정 길드 커뮤니티"}, {"no": 36, "type": "유저", "channel": "카톡 오픈채팅", "users": 4, "link": "https://open.kakao.com/o/guhkTUsh", "note": ""}, {"no": 37, "type": "유저", "channel": "카톡 오픈채팅", "users": 3, "link": "https://open.kakao.com/o/poOu9Dli", "note": ""}, {"no": 38, "type": "유저", "channel": "카톡 오픈채팅", "users": 3, "link": "https://open.kakao.com/o/pjFqVwhi", "note": ""}, {"no": 39, "type": "유저", "channel": "카톡 오픈채팅", "users": 3, "link": "https://open.kakao.com/o/g1dQ15mi", "note": ""}, {"no": 40, "type": "유저", "channel": "카톡 오픈채팅", "users": 2, "link": "https://open.kakao.com/o/ptGBD6li", "note": ""}, {"no": 41, "type": "유저", "channel": "카톡 오픈채팅", "users": 2, "link": "https://open.kakao.com/o/pwGfrNii", "note": ""}, {"no": 42, "type": "유저", "channel": "카톡 오픈채팅", "users": 2, "link": "https://open.kakao.com/o/gbylQRsh", "note": ""}, {"no": 43, "type": "유저", "channel": "카톡 오픈채팅", "users": 2, "link": "https://open.kakao.com/o/ga8ZKiZg", "note": ""}, {"no": 44, "type": "유저", "channel": "카톡 오픈채팅", "users": 2, "link": "https://open.kakao.com/o/p4h9C8mi", "note": ""}, {"no": 45, "type": "유저", "channel": "카톡 오픈채팅", "users": 2, "link": "https://open.kakao.com/o/gqsidthi", "note": ""}, {"no": 46, "type": "유저", "channel": "카톡 오픈채팅", "users": 2, "link": "https://open.kakao.com/o/gkH1Ehgi", "note": ""}, {"no": 47, "type": "유저", "channel": "카톡 오픈채팅", "users": 1, "link": "https://open.kakao.com/o/gAwir0mi", "note": ""}, {"no": 48, "type": "유저", "channel": "카톡 오픈채팅", "users": 1, "link": "https://open.kakao.com/o/phVP1dni", "note": ""}, {"no": 49, "type": "유저", "channel": "디시", "users": "-", "link": "https://gall.dcinside.com/mgallery/board/lists/?id=ovensmash", "note": ""}];
+    let DASHBOARD_MEMO = {"재미": ["초창기 브롤스타즈의 감성이 느껴짐", "모드 중에서는 특히 와일드로얄과 스매시파이트가 재밌는 편"], "밸런스": ["블루슬러시맛 쿠키의 능력치가 매우 높은 편이라 밸런스 파괴의 주범임", "블루파이맛 쿠키의 능력치도 높은 편이며, 이 외에 근원거리 쿠키들의 능력치 차이가 크지 않음", "특히, 원거리에서는 육포맛 쿠키가 유독 약한 것처럼 느껴지며 최소 메론소다맛 쿠키 수준으로 상향할 필요가 있을듯"], "UI": ["기존 쿠키런의 폰트와 다른 점에서 이질감이 느껴짐", "광장의 역할도 굳이 필요가 없을 것 같으므로, 쿠키런 킹덤처럼 별도 영역으로 분리하는 것이 적절할 것 같음", "이런 경우, 미션을 위한 별도 페이지가 필요할 것 같음", "버튼의 카운트로 활성/비활성이 드러나기 때문에 게임 플레이 도중에 인식하기엔 인지가 잘 안되는 편임. 사용 가능할 때 명확하게 보여지도록 수정해야 할 것 같음"], "그래픽": ["3D 기반으로 되어 있어 플레이 시 그래픽 퀄리티가 브롤스타즈보다 높음", "쿠키의 3D 리깅이 다소 경직된 느낌이 강함 (부자연스러움?)"], "렉, 발열": ["배터리의 사용량이 너무 크고, 이로로 인한 발열이 심함", "서버가 버벅 거리는 것이 로비뿐 아니라 맵에서도 체감이 됨", "타격감이 다소 약한 편이지만, 조작감은 나쁘지 않은 편"]};
+    let ISSUES = [{"issue": "서버 불안정/렉 이슈", "detail": "서버 튕김, 긴 로딩 시간, 게임 중 렉으로 인한 불편 다수 보고", "status": "지속적 서버 점검 진행 중"}, {"issue": "발열 및 최적화 문제", "detail": "심각한 발열, 보급형 기기에서 플레이 어려움, 배터리 소모 과다", "status": "개선 예정 (미정)"}, {"issue": "브롤스타즈 유사성 논란", "detail": "게임 방식이 브롤스타즈와 매우 유사하다는 지적. 표절/벤치마킹 논쟁", "status": "개발사 공식 입장 없음"}, {"issue": "UI/UX 문제", "detail": "폰트 가시성 낮음, 버튼 배치 불편, 광장 시스템 동선 번거로움", "status": "피드백 수집 중"}, {"issue": "조작감 이슈", "detail": "평타 쿨타임 존재, 캐릭터별 조작감 상이, 타격감 약함", "status": "밸런스 조정 진행 중"}];
+    let REVIEWS = [{"store": "App Store (한국)", "text": "브롤보다 부족하지만 재밌고 캐릭터 이쁨, 렉/접속실패 많음", "sent": "혼합"}, {"store": "App Store (한국)", "text": "서버 자주 튕기고 버그 심함, CBT때가 나았음", "sent": "부정"}, {"store": "App Store (한국)", "text": "5판 중 4판 튕겨서 관전만 함, 이것만 고쳐달라", "sent": "부정"}, {"store": "App Store (한국)", "text": "출시 당일인데 버그 아예 없음 (극소수 의견)", "sent": "긍정"}, {"store": "App Store (미국)", "text": "Super fun, new life to the game, excited for launch", "sent": "긍정"}, {"store": "Google Play (한국)", "text": "서버 불안정, UI 조잡, 로딩 시간 김", "sent": "혼합"}, {"store": "Google Play (한국)", "text": "30분 이상 렉 이슈, NPC 퀘스트 동선 불편", "sent": "부정"}];
+    let SENTIMENT = [{"name": "긍정", "count": 75, "pct": 19.6}, {"name": "중립", "count": 22, "pct": 5.7}, {"name": "부정", "count": 74, "pct": 19.3}, {"name": "기타", "count": 212, "pct": 55.4}];
+
+    window.dynamicChartData = null;
+
+    function safeNumber(val) {
+      if (typeof val === 'number') return val;
+      if (!val) return 0;
+      return Number(String(val).replace(/,/g, '').replace(/[^0-9.-]+/g,"")) || 0;
+    }
+
+    async function loadSpreadsheetData() {
+      if (!SCRIPT_URL) {
+        document.getElementById('loading-overlay').classList.add('hide'); // URL 없으면 로딩 숨김
+        return; 
+      }
+      
+      try {
+        const response = await fetch(SCRIPT_URL);
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        
+        const data = await response.json();
+        
+        if (data.creators && data.creators.length > 0) {
+          CREATORS = data.creators.filter(c => c.name && !c.name.includes("크리에이터명"));
+        }
+        if (data.videos && data.videos.length > 0) {
+          VIDEOS = data.videos.filter(v => v.creator && !v.creator.includes("채널명"));
+        }
+        if (data.dashboard) {
+          const d = data.dashboard;
+          window.dynamicChartData = {
+            search: [safeNumber(d.searchPC), safeNumber(d.searchMobile)],
+            content: [safeNumber(d.contentBlog), safeNumber(d.contentCafe)]
+          };
+
+          document.getElementById('kpi-downloads').dataset.target = safeNumber(d.totalDownloads);
+          document.getElementById('kpi-revenue').dataset.target = safeNumber(d.totalRevenue);
+          
+          const sPos = safeNumber(d.sentPos);
+          const sNeu = safeNumber(d.sentNeu);
+          const sNeg = safeNumber(d.sentNeg);
+          const sEtc = safeNumber(d.sentEtc);
+          const tSent = sPos + sNeu + sNeg + sEtc;
+          
+          if (tSent > 0) {
+            SENTIMENT = [
+              {name: "긍정", count: sPos, pct: (sPos/tSent*100).toFixed(1)},
+              {name: "중립", count: sNeu, pct: (sNeu/tSent*100).toFixed(1)},
+              {name: "부정", count: sNeg, pct: (sNeg/tSent*100).toFixed(1)},
+              {name: "기타", count: sEtc, pct: (sEtc/tSent*100).toFixed(1)}
+            ];
+          }
+        }
+        document.getElementById('hero-date-kicker').textContent = '최신 스프레드시트 기준 반영';
+      } catch (error) {
+        console.error("스프레드시트 데이터 연동 실패:", error);
+        document.getElementById('hero-date-kicker').textContent = '2026.03.31 기준';
+        
+        const errorModal = document.getElementById('error-modal');
+        if(errorModal) errorModal.classList.add('show');
+      } finally {
+        // 데이터 로딩 성공/실패 여부와 상관없이 로딩 화면 숨김
+        document.getElementById('loading-overlay').classList.add('hide');
+      }
+
+      let calcViews = 0, calcLikes = 0, calcComments = 0, calcVideos = 0;
+      CREATORS.forEach(c => {
+        calcViews += safeNumber(c.views);
+        calcLikes += safeNumber(c.likes);
+        calcComments += safeNumber(c.comments);
+        calcVideos += safeNumber(c.videos);
+      });
+      let calcCreators = CREATORS.length;
+
+      document.getElementById('hero-views').textContent = `총 조회수 ${formatNumber(calcViews)}`;
+      document.getElementById('hero-videos').textContent = `관련 영상 ${formatNumber(calcVideos)}개`;
+      document.getElementById('hero-creators').textContent = `크리에이터 ${formatNumber(calcCreators)}명`;
+      
+      if(window.dynamicChartData) {
+        document.getElementById('hero-search').textContent = `월간 검색량 ${formatNumber(window.dynamicChartData.search[0] + window.dynamicChartData.search[1])}`;
+        document.getElementById('hero-downloads').textContent = `다운로드 ${formatNumber(document.getElementById('kpi-downloads').dataset.target)}`;
+      }
+
+      document.getElementById('kpi-views').dataset.target = calcViews;
+      document.getElementById('yt-videos').dataset.target = calcVideos;
+      document.getElementById('yt-views').dataset.target = calcViews;
+      document.getElementById('yt-likes').dataset.target = calcLikes;
+      document.getElementById('yt-comments').dataset.target = calcComments;
+      document.getElementById('yt-creators').dataset.target = calcCreators;
+    }
+
+    function formatNumber(n) {
+      if (typeof n === 'string') return n;
+      return Number(n).toLocaleString('ko-KR');
+    }
+
+    function mountHeroAssets() {
+      const heroAssets = document.getElementById('hero-assets');
+      if (!heroAssets) return;
+      HERO_ASSETS.forEach(item => {
+        const wrap = document.createElement('div');
+        wrap.className = `asset-wrap ${item.cls}`;
+        wrap.style.zIndex = item.z;
+        const shell = document.createElement('div');
+        shell.className = 'asset-shell';
+        shell.style.animationDuration = (4.6 + Math.random() * 1.6).toFixed(2) + 's';
+        shell.style.animationDelay = (Math.random() * 1.1).toFixed(2) + 's';
+        const dodge = document.createElement('div');
+        dodge.className = 'dodge-wrapper';
+        dodge.dataset.cx = item.cx;
+        dodge.dataset.cy = item.cy;
+        dodge.style.position = 'absolute';
+        dodge.style.inset = '0';
+        dodge.style.width = '100%';
+        dodge.style.height = '100%';
+        const img = document.createElement('img');
+        img.src = item.src;
+        img.alt = 'hero asset';
+        img.style.width = '100%';
+        img.style.height = '100%';
+        img.style.objectFit = 'contain';
+        img.style.objectPosition = 'center bottom';
+        shell.appendChild(dodge);
+        dodge.appendChild(img);
+        wrap.appendChild(shell);
+        heroAssets.appendChild(wrap);
+      });
+    }
+
+    function setupHeroDodge() {
+      const hero = document.getElementById('hero');
+      const dodgeWrappers = document.querySelectorAll('.dodge-wrapper');
+      if (!hero) return;
+
+      hero.addEventListener('mousemove', (e) => {
+        const mouseX = e.clientX;
+        const mouseY = e.clientY;
+        const triggerRadius = 540;
+
+        dodgeWrappers.forEach(wrapper => {
+          const cx = parseFloat(wrapper.dataset.cx || '0.5');
+          const cy = parseFloat(wrapper.dataset.cy || '0.5');
+          const charX = window.innerWidth * cx;
+          const charY = window.innerHeight * cy;
+          const dx = charX - mouseX;
+          const dy = charY - mouseY;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+
+          if (distance < triggerRadius) {
+            const force = (triggerRadius - distance) / triggerRadius;
+            const maxMove = 120;
+            const moveX = (dx / (distance || 1)) * force * maxMove;
+            const moveY = (dy / (distance || 1)) * force * maxMove;
+            wrapper.style.transform = `translate(${moveX}px, ${moveY}px)`;
+          } else {
+            wrapper.style.transform = 'translate(0px, 0px)';
+          }
+        });
+      });
+
+      hero.addEventListener('mouseleave', () => {
+        dodgeWrappers.forEach(wrapper => {
+          wrapper.style.transform = 'translate(0px, 0px)';
+        });
+      });
+    }
+
+    function renderSentiment() {
+      const box = document.getElementById('sentimentBox');
+      if (!box) return;
+      const clsMap = { '긍정':'fill-pos', '중립':'fill-neu', '부정':'fill-neg', '기타':'fill-etc' };
+      box.innerHTML = SENTIMENT.map(item => `
+        <div class="sent-row">
+          <div class="sent-name">${item.name}</div>
+          <div class="sent-track"><div class="sent-fill ${clsMap[item.name] || 'fill-neu'}" data-width="${item.pct}%"></div></div>
+          <div class="sent-count">${item.count}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderIssues() {
+      const list = document.getElementById('issueList');
+      if (!list) return;
+      list.innerHTML = ISSUES.map((item) => `
+        <div class="mind-node">
+          <h4>${item.issue}</h4>
+          <p>${item.detail}</p>
+          <span class="status-chip">${item.status}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderReviews() {
+      const list = document.getElementById('reviewList');
+      if (!list) return;
+      const cls = sent => sent === '긍정' ? 'sent-pos' : sent === '부정' ? 'sent-neg' : 'sent-mix';
+      list.innerHTML = REVIEWS.map((item) => `
+        <div class="mind-node">
+          <div class="review-meta">${item.store}</div>
+          <h4>${item.sent === '긍정' ? '긍정 리뷰' : item.sent === '부정' ? '부정 리뷰' : '혼합 리뷰'}</h4>
+          <p>${item.text}</p>
+          <span class="sent-chip ${cls(item.sent)}">${item.sent}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderDashboardMemo() {
+      const grid = document.getElementById('dashboardMemoGrid');
+      if (!grid) return;
+      grid.innerHTML = Object.entries(DASHBOARD_MEMO).map(([title, items], idx) => `
+        <div class="dash-card memo-tone-${idx % 5} ${idx === 1 ? 'memo-scenic' : ''}">
+          <div class="dash-top">
+            <span class="memo-badge">MEMO</span>
+            <h4>${title}</h4>
+          </div>
+          <ul class="memo-list">${items.map(v => `<li>${v}</li>`).join('')}</ul>
+        </div>
+      `).join('');
+    }
+
+    let showAllCreators = false;
+    let showAllVideos = false;
+    let showAllChannels = false;
+
+    function renderCreatorTable() {
+      const listContainer = document.getElementById('creatorRankList');
+      const body = document.getElementById('creatorTableBody');
+      const btn = document.getElementById('creatorMoreBtn');
+      if (!body || !listContainer) return;
+      
+      const topCreators = CREATORS.slice(0, 10);
+      const maxViews = topCreators.length > 0 ? Math.max(...topCreators.map(c => safeNumber(c.views))) : 1;
+      
+      listContainer.innerHTML = topCreators.map((row) => {
+        const v = safeNumber(row.views);
+        const pct = Math.min((v / maxViews * 100), 100).toFixed(1);
+        return `
+        <div class="creator-row">
+          <div class="creator-name">${row.name}</div>
+          <div class="bar-track"><div class="bar-fill" data-width="${pct}%"></div></div>
+          <div class="creator-value num-font">${formatNumber(v)}</div>
+          <div class="creator-count">${row.videos}개</div>
+        </div>
+        `;
+      }).join('');
+
+      const rows = showAllCreators ? CREATORS : CREATORS.slice(0, 10);
+      body.innerHTML = rows.map((row, idx) => `
+        <tr>
+          <td style="text-align:center;"><span class="rank">${idx+1}</span></td>
+          <td><strong>${row.name}</strong></td>
+          <td style="text-align:right;"><strong class="num-font">${formatNumber(safeNumber(row.views))}</strong></td>
+          <td style="text-align:right;"><strong class="num-font">${formatNumber(safeNumber(row.likes))}</strong></td>
+          <td style="text-align:right;"><strong class="num-font">${formatNumber(safeNumber(row.comments))}</strong></td>
+          <td style="text-align:right;"><strong class="num-font">${formatNumber(safeNumber(row.videos))}</strong></td>
+        </tr>
+      `).join('');
+      
+      if (btn) {
+        btn.textContent = showAllCreators ? '접기' : `더보기 (${Math.max(CREATORS.length - 10, 0)}개 더)`;
+        btn.style.display = CREATORS.length > 10 ? 'inline-flex' : 'none';
+      }
+
+      setTimeout(() => {
+        listContainer.querySelectorAll('[data-width]').forEach((bar) => {
+          bar.style.width = bar.dataset.width;
+        });
+      }, 50);
+    }
+
+    function renderVideoTable() {
+      const body = document.getElementById('videoTableBody');
+      const btn = document.getElementById('videoMoreBtn');
+      if (!body) return;
+      const rows = showAllVideos ? VIDEOS : VIDEOS.slice(0, 10);
+      body.innerHTML = rows.map((video, idx) => `
+        <tr>
+          <td style="text-align:center;"><span class="rank">${idx+1}</span></td>
+          <td style="font-weight:900; color:#f8fafc;">${video.creator}</td>
+          <td>
+            <div class="video-title">${video.title}</div>
+            <div class="video-url">
+              ${video.url ? `
+              <span class="url-text" title="${video.url}">${video.url}</span>
+              <a class="url-btn open-btn" href="${video.url}" target="_blank" rel="noopener noreferrer">열기</a>
+              <button class="url-btn copy-btn" data-url="${video.url}">복사</button>
+              ` : '<span style="color:#94a3b8; font-size:12px; font-weight:700;">URL 정보 없음</span>'}
+            </div>
+          </td>
+          <td style="text-align:right; color:#fff; font-weight:900;">${formatNumber(safeNumber(video.views))}</td>
+          <td style="text-align:right; color:#fff; font-weight:900;">${formatNumber(safeNumber(video.likes))}</td>
+          <td style="text-align:right; color:#fff; font-weight:900;">${formatNumber(safeNumber(video.comments))}</td>
+        </tr>
+      `).join('');
+
+      if (btn) {
+        btn.textContent = showAllVideos ? '접기' : `더보기 (${Math.max(VIDEOS.length - 10, 0)}개 더)`;
+        btn.style.display = VIDEOS.length > 10 ? 'inline-flex' : 'none';
+      }
+
+      body.querySelectorAll('.copy-btn').forEach(copyBtn => {
+        copyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(copyBtn.dataset.url || '');
+            const prev = copyBtn.textContent;
+            copyBtn.textContent = '복사됨';
+            setTimeout(() => copyBtn.textContent = prev, 1000);
+          } catch {
+            copyBtn.textContent = '실패';
+            setTimeout(() => copyBtn.textContent = '복사', 1000);
+          }
+        });
+      });
+    }
+
+    function renderCommunityTable() {
+      const body = document.getElementById('communityTableBody');
+      const btn = document.getElementById('communityMoreBtn');
+      if (!body) return;
+      const rows = showAllChannels ? CHANNELS : CHANNELS.slice(0, 10);
+      body.innerHTML = rows.map(row => `
+        <tr>
+          <td>${row.no}</td>
+          <td>${row.type}</td>
+          <td><strong>${row.channel}</strong></td>
+          <td>${typeof row.users === 'number' ? formatNumber(row.users) : row.users}</td>
+          <td><a href="${row.link}" target="_blank" rel="noopener noreferrer">바로가기</a></td>
+          <td>${row.note || '-'}</td>
+        </tr>
+      `).join('');
+      if (btn) {
+        btn.textContent = showAllChannels ? '접기' : `더보기 (${Math.max(CHANNELS.length - 10, 0)}개 더)`;
+        btn.style.display = CHANNELS.length > 10 ? 'inline-flex' : 'none';
+      }
+    }
+
+    function countUp(element, target) {
+      let start = 0;
+      const duration = 1800;
+      const startTime = performance.now();
+      function update(now) {
+        const progress = Math.min((now - startTime) / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        element.textContent = formatNumber(Math.floor(start + (target - start) * eased));
+        if (progress < 1) requestAnimationFrame(update);
+      }
+      requestAnimationFrame(update);
+    }
+
+    function observeCounters() {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          entry.target.querySelectorAll('.counter').forEach(counter => {
+            if (counter.dataset.counted === '1') return;
+            countUp(counter, Number(counter.dataset.target || 0));
+            counter.dataset.counted = '1';
+          });
+          entry.target.querySelectorAll('[data-width]').forEach((bar, idx) => {
+            setTimeout(() => { bar.style.width = bar.dataset.width; }, idx * 40);
+          });
+        });
+      }, { rootMargin: '0px 0px -10% 0px', threshold: 0 });
+
+      document.querySelectorAll('.section-shell, .page-title').forEach(section => observer.observe(section));
+    }
+
+    function initCharts() {
+      Chart.defaults.font.family = "'Noto Sans KR', sans-serif";
+      Chart.defaults.color = '#64748b';
+
+      const ratingEl = document.getElementById('ratingChart');
+      if (ratingEl && !ratingEl.dataset.ready) {
+        new Chart(ratingEl.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ['App Store (한국)', 'App Store (미국)', 'Google Play (한국)'],
+            datasets: [{
+              data: [4.5, 4.8, 3.7],
+              backgroundColor: ['rgba(59,130,246,.75)', 'rgba(16,185,129,.75)', 'rgba(244,63,94,.75)'],
+              borderRadius: 10,
+              barPercentage: .64
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, max: 5, grid: { color: '#e2e8f0' } },
+              x: { grid: { display: false } }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+        ratingEl.dataset.ready = '1';
+      }
+
+      const searchData = window.dynamicChartData ? window.dynamicChartData.search : [8670, 40200];
+      const searchEl = document.getElementById('searchChart');
+      if (searchEl && !searchEl.dataset.ready) {
+        new Chart(searchEl.getContext('2d'), {
+          type: 'doughnut',
+          data: {
+            labels: [`PC 검색 (${formatNumber(searchData[0])})`, `모바일 검색 (${formatNumber(searchData[1])})`],
+            datasets: [{
+              data: searchData,
+              backgroundColor: ['rgba(99,102,241,.82)', 'rgba(244,63,94,.82)'],
+              borderWidth: 0,
+              hoverOffset: 10
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: { position: 'bottom', labels: { padding: 18, font: { size: 13, weight: 'bold' } } }
+            }
+          }
+        });
+        searchEl.dataset.ready = '1';
+      }
+
+      const contentData = window.dynamicChartData ? window.dynamicChartData.content : [340, 250];
+      const contentEl = document.getElementById('contentChart');
+      if (contentEl && !contentEl.dataset.ready) {
+        new Chart(contentEl.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: [`블로그 (${formatNumber(contentData[0])})`, `카페 (${formatNumber(contentData[1])})`],
+            datasets: [{
+              data: contentData,
+              backgroundColor: ['rgba(16,185,129,.75)', 'rgba(245,158,11,.75)'],
+              borderRadius: 8,
+              barPercentage: 0.5
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, grid: { color: '#e2e8f0' } },
+              x: { grid: { display: false } }
+            },
+            plugins: { legend: { display: false } }
+          }
+        });
+        contentEl.dataset.ready = '1';
+      }
+    }
+
+    function initSideFollowers() {
+      const wrap = document.getElementById('side-followers');
+      const left = wrap?.querySelector('.side-follower.left');
+      const right = wrap?.querySelector('.side-follower.right');
+      if (!wrap || !left || !right) return;
+
+      let currentLeft = 0;
+      let currentRight = 0;
+      let targetLeft = 0;
+      let targetRight = 0;
+      let ticking = false;
+
+      const animate = () => {
+        currentLeft += (targetLeft - currentLeft) * 0.12;
+        currentRight += (targetRight - currentRight) * 0.14;
+        left.style.setProperty('--float-base', `${currentLeft.toFixed(2)}px`);
+        right.style.setProperty('--float-base', `${currentRight.toFixed(2)}px`);
+        if (Math.abs(targetLeft - currentLeft) > 0.1 || Math.abs(targetRight - currentRight) > 0.1) {
+          requestAnimationFrame(animate);
+        } else {
+          ticking = false;
+        }
+      };
+
+      const onScroll = () => {
+        const y = window.scrollY;
+        const trigger = Math.max(window.innerHeight * 0.68, 420);
+        const show = y > trigger;
+        wrap.classList.toggle('show', show);
+        const extra = Math.max(0, y - trigger);
+        targetLeft = Math.min(extra * 0.11, 140);
+        targetRight = Math.min(extra * 0.09, 120);
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(animate);
+        }
+      };
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+    }
+
+    function initNavigation() {
+      const sections = document.querySelectorAll('section[id]');
+      const quickLinks = document.querySelectorAll('.quick-link');
+      window.addEventListener('scroll', () => {
+        let current = '';
+        sections.forEach(section => {
+          if (window.scrollY >= section.offsetTop - 180) current = section.id;
+        });
+        quickLinks.forEach(link => {
+          const dot = link.querySelector('.nav-dot');
+          if (link.dataset.target === current) dot.classList.add('active');
+          else dot.classList.remove('active');
+        });
+      });
+    }
+
+    function initReveal() {
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) entry.target.classList.add('visible');
+        });
+      }, { rootMargin: '0px 0px -10% 0px', threshold: 0 });
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      mountHeroAssets();
+      setupHeroDodge();
+      initReveal();
+      initNavigation();
+      initSideFollowers();
+      
+      const fx = document.getElementById('screen-fx');
+      if(fx) fx.classList.add('play');
+
+      await loadSpreadsheetData();
+
+      renderSentiment();
+      renderIssues();
+      renderReviews();
+      renderDashboardMemo();
+      renderCreatorTable();
+      renderVideoTable();
+      renderCommunityTable();
+      observeCounters();
+      
+      setTimeout(() => initCharts(), 300);
+
+      document.getElementById('creatorMoreBtn')?.addEventListener('click', () => {
+        showAllCreators = !showAllCreators;
+        renderCreatorTable();
+        setTimeout(() => {
+          document.getElementById('creatorTableBody').querySelectorAll('[data-width]').forEach((bar, idx) => {
+            bar.style.width = '0';
+            setTimeout(() => { bar.style.width = bar.dataset.width; }, 10);
+          });
+        }, 10);
+      });
+      document.getElementById('videoMoreBtn')?.addEventListener('click', () => {
+        showAllVideos = !showAllVideos;
+        renderVideoTable();
+      });
+      document.getElementById('communityMoreBtn')?.addEventListener('click', () => {
+        showAllChannels = !showAllChannels;
+        renderCommunityTable();
+      });
+      
+      setTimeout(() => {
+        document.getElementById('top-nav')?.classList.add('show');
+        document.getElementById('quick-nav')?.classList.add('show');
+      }, 200);
+    });
+  </script>
+</body>
+</html>
